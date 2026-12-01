@@ -260,6 +260,15 @@ beam:function(L,d,W){var x0=44,x1=316,lx=Math.round(x0+272*d/L),y=62;
   '<rect class="f" x="'+(lx-15)+'" y="'+(y-30)+'" width="30" height="26"/>'+tx(lx,y-38,W+" lb","middle")+tx(x0,y+48,"A","middle")+tx(x1,y+48,"B","middle")+
   tx(Math.round((x0+lx)/2),y+22,d+" ft","middle")+tx(Math.round((lx+x1)/2),y+22,(L-d)+" ft","middle"));}
 };
+DRAW.belt=function(dA,dB,crossed){var rA=Math.min(52,12+dA*3.2),rB=Math.min(52,12+dB*3.2),mr=Math.max(rA,rB),cy=mr+12,x1=16+rA,x2=x1+rA+rB+80;
+  var t1=crossed?cy+rB:cy-rB,t2=crossed?cy-rB:cy+rB;
+  return svg(Math.round(x2+rB+16),Math.round(2*mr+48),"Two pulleys joined by "+(crossed?"a belt crossed in a figure eight":"a plain uncrossed belt")+". Pulley A is "+dA+" inches across and pulley B is "+dB+" inches across.",
+    '<circle class="s" cx="'+x1+'" cy="'+cy+'" r="'+rA+'"/><circle class="s" cx="'+x2+'" cy="'+cy+'" r="'+rB+'"/><circle class="f" cx="'+x1+'" cy="'+cy+'" r="4"/><circle class="f" cx="'+x2+'" cy="'+cy+'" r="4"/>'+
+    '<line class="s" x1="'+x1+'" y1="'+(cy-rA)+'" x2="'+x2+'" y2="'+t1+'"/><line class="s" x1="'+x1+'" y1="'+(cy+rA)+'" x2="'+x2+'" y2="'+t2+'"/>'+
+    tx(x1,cy+mr+26,"A: "+dA+" in","middle")+tx(x2,cy+mr+26,"B: "+dB+" in","middle"));};
+DRAW.tanks=function(hA,wA,hB,wB){function tank(x,w,h,name){var top=18,bot=118,lvl=bot-h*10;
+    return '<rect class="a" x="'+x+'" y="'+lvl+'" width="'+w+'" height="'+(bot-lvl)+'" opacity="0.4" stroke="none"/><polyline class="s" points="'+x+','+top+' '+x+','+bot+' '+(x+w)+','+bot+' '+(x+w)+','+top+'"/><line class="s" x1="'+x+'" y1="'+lvl+'" x2="'+(x+w)+'" y2="'+lvl+'"/>'+tx(x+w/2,138,name+": "+h+" ft deep","middle");}
+  return svg(360,146,"Two open tanks of water. Tank A is "+(wA>wB?"wide":"narrow")+" and "+hA+" feet deep. Tank B is "+(wB>wA?"wide":"narrow")+" and "+hB+" feet deep.",tank(30,wA,hA,"A")+tank(210,wB,hB,"B"));};
 function G(q,s){q.g=s;return q;}
 var lb=unit("pound","pounds");
 var MC=[
@@ -304,10 +313,12 @@ function split(poly,a,b){var L=[],R=[];function side(v){return (b[0]-a[0])*(v[1]
 function chord(poly){var n=poly.length,i=ri(0,n-1),j;do{j=ri(0,n-1);}while(j===i);
   function pt(k){var p=poly[k],q=poly[(k+1)%n],t=0.25+Math.random()*0.5;return [p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])];}
   return [pt(i),pt(j)];}
-function cutConfig(base,k){var tot=pArea(base);
-  for(var t=0;t<300;t++){var c=chord(base),ps=split(base,c[0],c[1]);
-    if(k===3){var big=pArea(ps[0])>pArea(ps[1])?0:1,c2=chord(ps[big]),s2=split(ps[big],c2[0],c2[1]);ps=[ps[1-big],s2[0],s2[1]];}
-    var ok=ps.every(function(p){if(p.length<3)return false;var a=pArea(p),per=pPer(p);if(a<0.14*tot||per*per/a>42)return false;
+function cutConfig(base,k){var tot=pArea(base),min=k>=4?0.1:0.14;
+  for(var t=0;t<400;t++){var ps=[base],fail=false;
+    for(var c=1;c<k&&!fail;c++){var big=0;for(var i=1;i<ps.length;i++)if(pArea(ps[i])>pArea(ps[big]))big=i;
+      var ch=chord(ps[big]),sp=split(ps[big],ch[0],ch[1]);if(sp[0].length<3||sp[1].length<3){fail=true;break;}ps.splice(big,1,sp[0],sp[1]);}
+    if(fail)continue;
+    var ok=ps.every(function(p){if(p.length<3)return false;var a=pArea(p),per=pPer(p);if(a<min*tot||per*per/a>42)return false;
       for(var i=0;i<p.length;i++){var q=p[(i+1)%p.length];if(Math.hypot(q[0]-p[i][0],q[1]-p[i][1])<9)return false;}return true;});
     if(ok)return ps;}
   return null;}
@@ -316,7 +327,7 @@ function differ(a,b,tot){var x=sig(a),y=sig(b),m=0;for(var i=0;i<x.length;i++)m=
 var BASES=[[[10,10],[90,10],[90,90],[10,90]],[[5,25],[95,25],[95,75],[5,75]],[[50,8],[92,88],[8,88]],[[50,8],[90,40],[90,90],[10,90],[10,40]],[[30,10],[70,10],[92,50],[70,90],[30,90],[8,50]],[[25,20],[75,20],[95,80],[5,80]]];
 function whole(ps){return '<svg viewBox="0 0 100 100" width="110" role="img" aria-label="A figure divided into '+ps.length+' sections">'+ps.map(function(p){return '<polygon class="s" points="'+pts(p)+'"/>';}).join("")+'</svg>';}
 function aoPuzzle(){
-  for(var t=0;t<40;t++){var base=pick(BASES),k=pick([2,3,3]),tot=pArea(base),right=cutConfig(base,k);if(!right)continue;
+  for(var t=0;t<40;t++){var base=pick(BASES),k=pick([2,3,3,4]),tot=pArea(base),right=cutConfig(base,k);if(!right)continue;
     var wrong=[],tries=0;
     while(wrong.length<3&&tries<400){tries++;var w=cutConfig(base,k);if(!w||!differ(w,right,tot))continue;var dup=false;for(var d=0;d<wrong.length;d++)if(!differ(wrong[d],w,tot))dup=true;if(!dup)wrong.push(w);}
     if(wrong.length<3)continue;
@@ -325,7 +336,7 @@ function aoPuzzle(){
     var q=T(3,"Which figure can be made by fitting these pieces together?",whole(right),wrong.map(whole),"Take the pieces one at a time, starting with the largest. Rule out any figure that has no section of that exact shape and size. The pieces can be turned, but they are never flipped over.");
     q.g='<svg viewBox="0 0 '+(100*k)+' 104" width="'+(100*k)+'" role="img" aria-label="'+k+' separate flat pieces, each turned at an angle">'+b+'</svg>';q.oh=true;return q;}
   return null;}
-var SHAPES=[[[0,0],[22,0],[22,38],[56,38],[56,60],[0,60]],[[0,60],[66,60],[0,22]],[[0,0],[60,0],[60,44],[26,44],[26,26],[10,26],[10,44],[0,44]],[[0,60],[62,60],[46,14],[18,28]],[[0,0],[60,0],[60,16],[52,16],[52,60],[36,60],[36,16],[0,16]],[[0,0],[14,0],[14,6],[58,20],[14,34],[14,60],[0,60]]];
+var SHAPES=[[[0,0],[22,0],[22,38],[56,38],[56,60],[0,60]],[[0,60],[66,60],[0,22]],[[0,0],[60,0],[60,44],[26,44],[26,26],[10,26],[10,44],[0,44]],[[0,60],[62,60],[46,14],[18,28]],[[0,0],[60,0],[60,16],[52,16],[52,60],[36,60],[36,16],[0,16]],[[0,0],[14,0],[14,6],[58,20],[14,34],[14,60],[0,60]],[[0,0],[40,0],[40,22],[60,22],[60,60],[20,60],[20,38],[0,38]],[[0,0],[44,0],[44,30],[18,30],[18,60],[0,60]],[[0,20],[30,0],[60,34],[22,60]]];
 function far(shape,i){var o=[];shape.forEach(function(v,k){if(k!==i&&Math.hypot(v[0]-shape[i][0],v[1]-shape[i][1])>=24)o.push(k);});return o;}
 function joined(s1,i1,s2,i2,flip){var a1=ri(0,11)*Math.PI/6,a2=ri(0,11)*Math.PI/6,p1=xf(s1,a1,pCen(s1),[52,58],flip),p2=xf(s2,a2,pCen(s2),[168,58]),A=p1[i1],B=p2[i2];
   return '<svg viewBox="0 0 220 116" width="200" role="img" aria-label="Two shapes joined by a line"><polygon class="s" points="'+pts(p1)+'"/><polygon class="s" points="'+pts(p2)+'"/><line class="s" x1="'+A[0].toFixed(1)+'" y1="'+A[1].toFixed(1)+'" x2="'+B[0].toFixed(1)+'" y2="'+B[1].toFixed(1)+'"/><circle class="f" cx="'+A[0].toFixed(1)+'" cy="'+A[1].toFixed(1)+'" r="3.5"/><circle class="f" cx="'+B[0].toFixed(1)+'" cy="'+B[1].toFixed(1)+'" r="3.5"/></svg>';}
@@ -339,6 +350,20 @@ function aoConn(){
   var wrong=[joined(s1,a2,s2,b),joined(s1,a,s2,b2),Math.random()<0.6?joined(s1,a,s2,b,true):joined(s1,a2,s2,b2)];
   var q=T(2,"The two shapes are to be joined by a line from point A to point B. Which figure shows them joined correctly?",joined(s1,a,s2,b),wrong,"The line must touch the first shape exactly at point A and the second shape exactly at point B. In the wrong figures the line meets a different corner, or a shape has been flipped over into its mirror image.");
   q.g='<svg viewBox="0 0 240 116" width="240" role="img" aria-label="Two shapes. The first has a dot at one corner labeled A. The second has a dot at one corner labeled B.">'+marked(s1,a,[62,58],"A")+marked(s2,b,[178,58],"B")+'</svg>';q.oh=true;return q;}
+
+MC.push(
+function(){var dA,dB,r,up,t=0;do{dA=pick([4,6,8,10,12]);r=pick([2,3]);up=Math.random()<0.5;dB=up?dA*r:dA/r;t++;}while((dB%1!==0||dB<2||dB>24)&&t<200);
+  var rA=ri(2,12)*r*10,rB=rA*dA/dB;
+  return G(N(5,"Pulley A is "+dA+" inches across and drives pulley B, which is "+dB+" inches across, with a belt. If pulley A turns at "+rA+" rpm, how fast does pulley B turn?",rB,[rA*dB/dA,rA,rA+dB,Math.abs(rA-dA*dB)],"Speed changes opposite to size. "+rA+" x ("+dA+" / "+dB+") = "+rB+" rpm. The "+(dB>dA?"larger pulley turns slower":"smaller pulley turns faster")+".",unit("rpm","rpm")),DRAW.belt(dA,dB,false));},
+function(){var crossed=Math.random()<0.5,cw=Math.random()<0.5,first=cw?"clockwise":"counterclockwise",other=cw?"counterclockwise":"clockwise",dA=pick([6,8,10]),dB=pick([4,8,12]);
+  return G(T(5,"The two pulleys are joined by "+(crossed?"a belt crossed in a figure eight":"a plain belt")+". If pulley A turns "+first+", which way does pulley B turn?",crossed?other:first,[crossed?first:other,"it does not turn","it rocks back and forth"],crossed?"A crossed belt reverses the direction, so pulley B turns the opposite way.":"A plain belt carries both pulleys around the same way."),DRAW.belt(dA,dB,crossed));},
+function(){var pr=pick([[10,20],[20,10],[12,36],[36,12],[15,30],[30,15],[10,40],[40,10],[12,24],[24,12]]),tA=pr[0],tC=pr[1],tB;do{tB=pick([10,12,15,16,20,24,30]);}while(tB===tA||tB===tC);
+  var rA=ri(1,6)*(tC/gcd(tA,tC))*10,rC=rA*tA/tC;
+  return G(N(5,"Gear A ("+tA+" teeth) drives gear B ("+tB+" teeth), which drives gear C ("+tC+" teeth). If gear A turns at "+rA+" rpm, how fast does gear C turn?",rC,[int(rA*tA/tB),rA,rA*tC/tA,int(rA*tB/tC)],"The middle gear passes the motion along without changing the overall ratio. Only the first and last gears matter: "+rA+" x ("+tA+" / "+tC+") = "+rC+" rpm.",unit("rpm","rpm")),DRAW.gears([["A",tA],["B",tB],["C",tC]]));},
+function(){var hA=ri(2,9),hB=Math.random()<0.3?hA:ri(2,9),wide=Math.random()<0.5,wA=wide?110:50,wB=wide?50:110;
+  var right=hA===hB?"They are the same":(hA>hB?"Tank A":"Tank B"),all=["Tank A","Tank B","They are the same","It depends on the width"].filter(function(x){return x!==right;});
+  return G(T(6,"Both tanks hold water. In which tank is the water pressure at the bottom greater?",right,all,"Pressure at the bottom depends only on the depth of the water, not on how wide the tank is. "+(hA===hB?"Both are "+hA+" feet deep, so the pressure is the same.":"Tank "+(hA>hB?"A":"B")+" is deeper.")),DRAW.tanks(hA,wA,hB,wB));}
+);
 
 window.DRAW=DRAW;
 window.GEN={ar:AR,mk:MK,ei:EI,mc:MC,ao:[aoConn,aoPuzzle]};
