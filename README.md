@@ -49,7 +49,7 @@ Progress is saved in the browser only. Nothing is sent anywhere, and nothing syn
 - These are original practice questions written to match ASVAB topics and style. They are not actual test questions.
 - Scores shown are counts of correct answers. The course does not predict an official score or an AFQT percentile.
 - The computer-length tests do not adapt their difficulty the way the real computer test does.
-- Not affiliated with the Department of Defense or any branch of the military.
+- Not affiliated with the Department of War or any branch of the military.
 - Score requirements and testing rules change. Confirm anything important with a recruiter.
 
 Question counts, time limits, and testing rules come from the official ASVAB program site, [officialasvab.com](https://www.officialasvab.com/), as of December 2026.
