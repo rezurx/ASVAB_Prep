@@ -73,3 +73,9 @@ Adding real accounts would also need a sign-in service, a place to store one JSO
 - Score requirements and testing rules change. Confirm anything important with a recruiter.
 
 Question counts, time limits, and testing rules come from the official ASVAB program site, [officialasvab.com](https://www.officialasvab.com/), as of December 2026.
+
+## License
+
+Free to use, share, and adapt under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit John W. Brown and link back here, and release anything you build from it under the same license. See [LICENSE.md](LICENSE.md).
+
+If you improve it, please open an issue or a pull request and say what you changed. That is a request, not a condition, but it is how the improvement gets back to everyone.
