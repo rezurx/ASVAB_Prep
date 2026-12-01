@@ -157,6 +157,59 @@ function(){var m,b;do{m=ri(2,9)*pick([1,-1]);b=ri(1,9)*pick([1,-1]);}while(Math.
   return N(8,"What is the slope of the line "+eq+"?",m,[b,-m,-b],"In y = mx + b, the slope is m. Here m = "+num(m)+". The "+num(b)+" is the y-intercept.",num,true);}
 ];
 
+/* ---------- added math generators: algebra word problems, probability, statistics ---------- */
+function frac(n,d){var g=gcd(n,d);return (n/g)+"/"+(d/g);}
+function fracQ(l,q,n,d,wrongPairs,e){ /* answer n/d with fraction choices, sorted by value */
+  var seen={},all=[[n,d]];seen[frac(n,d)]=1;
+  wrongPairs.forEach(function(w){if(all.length<4&&w[0]>0&&w[1]>0&&w[0]<w[1]){var k=frac(w[0],w[1]);if(!seen[k]){seen[k]=1;all.push(w);}}});
+  for(var i=1;all.length<4&&i<30;i++){var c=[[1,d+i],[d-1,d],[1,i+1],[i,i+2]];for(var j=0;j<c.length&&all.length<4;j++){var w2=c[j];if(w2[0]>0&&w2[0]<w2[1]){var k2=frac(w2[0],w2[1]);if(!seen[k2]){seen[k2]=1;all.push(w2);}}}}
+  all.sort(function(x,y){return x[0]/x[1]-y[0]/y[1];});
+  var o=all.map(function(w){return frac(w[0],w[1]);});
+  return {l:l,q:q,o:o,a:o.indexOf(frac(n,d)),e:e};
+}
+AR.push(
+function(){var m=ri(2,5),k=ri(1,9),n=ri(2,12),t=m*n+k,w=["","","twice","three times","four times","five times"][m];
+  return N(9,k+" more than "+w+" a number is "+t+". What is the number?",n,[t-k,int((t+k)/m),n+k,n*m],"Call the number n. "+m+"n + "+k+" = "+t+", so "+m+"n = "+(t-k)+" and n = "+n+".");},
+function(){var c=pick([2,3]),n=ri(5,40);
+  if(c===2)return N(9,"The sum of two consecutive integers is "+(2*n+1)+". What is the smaller integer?",n,[n+1,n-1,2*n,n+2],"n + (n + 1) = "+(2*n+1)+", so 2n = "+(2*n)+" and n = "+n+". The numbers are "+n+" and "+(n+1)+".");
+  return N(9,"The sum of three consecutive integers is "+(3*n+3)+". What is the smallest of the three?",n,[n+1,n+2,3*n,n-1],"n + (n + 1) + (n + 2) = "+(3*n+3)+", so 3n = "+(3*n)+" and n = "+n+". The numbers are "+n+", "+(n+1)+", and "+(n+2)+".");},
+function(){var y=ri(8,30),d=ri(2,9),names=pick([["Ana","Ben"],["Maria","Luis"],["Dee","Sam"],["Rosa","Tom"]]);
+  return N(9,names[0]+" is "+d+" years older than "+names[1]+". Their ages add up to "+(2*y+d)+". How old is "+names[1]+"?",y,[y+d,y-d,2*y,y+1],"Call "+names[1]+"’s age x. Then x + (x + "+d+") = "+(2*y+d)+", so 2x = "+(2*y)+" and x = "+y+". "+names[0]+" is "+(y+d)+".");},
+function(){var d=ri(3,12),n=ri(3,12),tot=d+n,cents=10*d+5*n;
+  return N(9,"A jar holds "+tot+" coins, all nickels and dimes, worth $"+(cents/100).toFixed(2)+" in all. How many of the coins are dimes?",d,[n,tot,d+1,d-1],"Dimes d, nickels "+tot+" - d. Value in cents: 10d + 5("+tot+" - d) = "+cents+", so 5d = "+(cents-5*tot)+" and d = "+d+".");},
+function(){var r=ri(2,8),b=ri(2,8);if(r===b)b++;var t=r+b,c=pick(["red","blue"]),n=c==="red"?r:b;
+  return fracQ(10,"A bag holds "+r+" red marbles and "+b+" blue marbles. One marble is drawn at random. What is the probability that it is "+c+"?",n,t,[[t-n,t],[Math.min(r,b),Math.max(r,b)],[1,t],[n,t+n]],n+" "+c+" out of "+t+" marbles: "+n+"/"+t+(frac(n,t)!==n+"/"+t?" = "+frac(n,t):"")+". The total is all the marbles, not just the other color.");},
+function(){var a=ri(2,5),b=ri(2,4),c=ri(2,5),v=a*b*c;
+  return N(10,"A lunch special lets you pick one of "+a+" sandwiches, one of "+b+" sides, and one of "+c+" drinks. How many different lunches are possible?",v,[a+b+c,a*b,a*b+c,v*2],"Multiply the choices: "+a+" x "+b+" x "+c+" = "+v+". Adding them is the trap.");},
+function(){var tot=pick([20,25,40,50,80,200]),p=pick([4,5,10,20,25]),bad=tot*p/100;if(bad%1!==0||bad<1){tot=40;p=5;bad=2;}
+  return N(10,"In a batch of "+tot+" parts, "+bad+" "+(bad===1?"is":"are")+" defective. If one part is picked at random, what is the chance that it is defective?",p,[bad,100-p,p*2,int(p/2)],bad+"/"+tot+" = "+(p/100)+" = "+p+"%.",pct);}
+);
+MK.push(
+function(){var a=[],s=0;for(var i=0;i<4;i++){var x=ri(2,20);a.push(x);s+=x;}var last;do{last=ri(2,20);}while((s+last)%5!==0);a.push(last);s+=last;var v=s/5;
+  return N(9,"What is the mean of "+a.slice(0,4).join(", ")+", and "+a[4]+"?",v,[v+1,v-1,a.slice().sort(function(x,y){return x-y;})[2],s],"The sum is "+s+". "+s+" / 5 = "+v+".");},
+function(){var set={},a=[];while(a.length<5){var x=ri(2,30);if(!set[x]){set[x]=1;a.push(x);}}var so=a.slice().sort(function(x,y){return x-y;}),v=so[2];
+  return N(9,"What is the median of "+a.slice(0,4).join(", ")+", and "+a[4]+"?",v,[a[2],so[1],so[3],Math.round((so[0]+so[4])/2)],"In order: "+so.join(", ")+". The middle value is "+v+".");},
+function(){var set={},a=[];while(a.length<5){var x=ri(3,40);if(!set[x]){set[x]=1;a.push(x);}}var mx=Math.max.apply(null,a),mn=Math.min.apply(null,a),v=mx-mn;
+  return N(9,"What is the range of "+a.slice(0,4).join(", ")+", and "+a[4]+"?",v,[mx,mn,mx+mn,Math.abs(a[0]-a[4])],"Largest minus smallest: "+mx+" − "+mn+" = "+v+".");},
+function(){var r=ri(1,6),b=ri(1,6),g=ri(1,6),t=r+b+g,c=pick([["red",r],["blue",b],["green",g]]);
+  return fracQ(9,"A bag holds "+r+" red, "+b+" blue, and "+g+" green marble"+(g===1?"":"s")+". What is the probability of drawing a "+c[0]+" marble?",c[1],t,[[t-c[1],t],[1,t],[1,3],[c[1],t+c[1]]],c[1]+" "+c[0]+" out of "+t+" marbles: "+c[1]+"/"+t+(frac(c[1],t)!==c[1]+"/"+t?" = "+frac(c[1],t):"")+".");},
+function(){
+  if(Math.random()<0.5){var n=ri(3,6),v=1;for(var i=2;i<=n;i++)v*=i;return N(9,"What is the value of "+n+"! ("+n+" factorial)?",v,[n*n,n*(n-1),v/n,n*3],"Multiply "+n+" by every whole number below it: "+v+".");}
+  var a=ri(2,6),b=ri(2,6);return N(9,"A uniform comes in "+a+" colors and "+b+" sizes. How many different combinations of color and size are there?",a*b,[a+b,a*a,b*b,a*b*2],"Multiply the choices: "+a+" × "+b+" = "+(a*b)+".");},
+function(){var a=ri(2,12),b=ri(2,12),c=ri(2,9);if(a===b)b++;var v=Math.abs(a-b)+c;
+  return N(10,"What is the value of |"+a+" − "+b+"| + |−"+c+"|?",v,[a-b+c,Math.abs(a-b)-c,a-b-c,a+b+c],"|"+a+" − "+b+"| = |"+num(a-b)+"| = "+Math.abs(a-b)+", and |−"+c+"| = "+c+". "+Math.abs(a-b)+" + "+c+" = "+v+".",num,true);},
+function(){var x=ri(3,12),y=ri(1,x-1),s=x+y,d=x-y,askX=Math.random()<0.5;
+  return N(10,"If x + y = "+s+" and x − y = "+d+", what is "+(askX?"x":"y")+"?",askX?x:y,[askX?y:x,s-d,s+d,int(s/2)],"Add the equations: 2x = "+(s+d)+", so x = "+x+". Then y = "+s+" − "+x+" = "+y+".");},
+function(){var m=ri(2,4),x=ri(2,9),s=x+m*x;
+  return N(10,"If y = "+m+"x and x + y = "+s+", what is x?",x,[m*x,s-m,int(s/m),x+1],"Substitute: x + "+m+"x = "+s+", so "+(m+1)+"x = "+s+" and x = "+x+". Then y = "+(m*x)+".");},
+function(){var t=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]),x1=ri(0,5),y1=ri(0,5);
+  return N(10,"What is the distance between the points ("+x1+", "+y1+") and ("+(x1+t[0])+", "+(y1+t[1])+")?",t[2],[t[0]+t[1],t[1],t[2]+2,t[0]*t[1]],"Across "+t[0]+" and up "+t[1]+". "+t[0]+"² + "+t[1]+"² = "+(t[2]*t[2])+", and the square root of "+(t[2]*t[2])+" is "+t[2]+".");},
+function(){var x1=ri(0,6),y1=ri(0,6),dx=ri(1,5)*2,dy=ri(1,5)*2,mx=x1+dx/2,my=y1+dy/2,x2=x1+dx,y2=y1+dy;
+  var right="("+mx+", "+my+")",cand=[[dx/2,dy/2],[x1+x2,y1+y2],[mx+1,my+1],[x2,y2],[mx+2,my],[mx,my+2],[mx+3,my+1]],set={},wr=[];set[right]=1;
+  cand.forEach(function(c){var s="("+c[0]+", "+c[1]+")";if(!set[s]&&wr.length<3){set[s]=1;wr.push(s);}});
+  return T(10,"What is the midpoint of the points ("+x1+", "+y1+") and ("+x2+", "+y2+")?",right,wr,"Average the x values: ("+x1+" + "+x2+") / 2 = "+mx+". Average the y values: ("+y1+" + "+y2+") / 2 = "+my+".");}
+);
+
 var amps=unit("ampere","amperes"),volts=unit("volt","volts"),ohms=unit("ohm","ohms"),watts=unit("watt","watts");
 var EI=[
 function(){var R=ri(2,12),I=ri(2,10),V=I*R;

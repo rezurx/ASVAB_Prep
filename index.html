@@ -105,6 +105,7 @@ svg .f{fill:var(--ink)}
 svg .a{fill:var(--accent);stroke:var(--ink);stroke-width:2}
 svg text{fill:var(--ink);font:14px var(--body)}
 footer{font-size:14px;color:var(--muted)}
+@media print{nav,#acct,.btn,.stripe{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:6px 0;break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -127,8 +128,8 @@ function genSet(id,count){
   return out;
 }
 var SUBS=[
- {id:"ar",code:"AR",name:"Arithmetic Reasoning",about:"Word problems: percents, ratios, rates, averages, and everyday math.",catN:15,catT:55,ppN:30,ppT:36,ready:true,lessons:8,afqt:true},
- {id:"mk",code:"MK",name:"Mathematics Knowledge",about:"Algebra, geometry, exponents, and number rules.",catN:15,catT:31,ppN:25,ppT:24,ready:true,lessons:8,afqt:true},
+ {id:"ar",code:"AR",name:"Arithmetic Reasoning",about:"Word problems: percents, ratios, rates, averages, and everyday math.",catN:15,catT:55,ppN:30,ppT:36,ready:true,lessons:10,afqt:true},
+ {id:"mk",code:"MK",name:"Mathematics Knowledge",about:"Algebra, geometry, exponents, and number rules.",catN:15,catT:31,ppN:25,ppT:24,ready:true,lessons:10,afqt:true},
  {id:"wk",code:"WK",name:"Word Knowledge",about:"Vocabulary: synonyms and words in context.",catN:15,catT:9,ppN:35,ppT:11,ready:true,lessons:6,afqt:true},
  {id:"pc",code:"PC",name:"Paragraph Comprehension",about:"Reading short passages for details, main ideas, and inferences.",catN:10,catT:27,ppN:15,ppT:13,ready:true,lessons:6,afqt:true},
  {id:"gs",code:"GS",name:"General Science",about:"Life science, earth and space science, chemistry, and physics.",catN:15,catT:12,ppN:25,ppT:11,ready:true,lessons:8},
@@ -137,7 +138,7 @@ var SUBS=[
  {id:"mc",code:"MC",name:"Mechanical Comprehension",about:"Levers, gears, pulleys, forces, and fluids.",catN:15,catT:22,ppN:25,ppT:19,ready:true,lessons:8},
  {id:"ao",code:"AO",name:"Assembling Objects",about:"Spatial puzzles: how pieces fit and connect.",catN:15,catT:18,ppN:25,ppT:15,ready:true,lessons:4}
 ];
-var NAV=[["home","Home"],["check","Starting-Point Check"],["practice-test","Practice Test"],["progress","My Progress"],["versions","Test Versions"],["scoring","How Scoring Works"]];
+var NAV=[["home","Home"],["check","Starting-Point Check"],["study-plan","Study Plan"],["practice-test","Practice Test"],["progress","My Progress"],["quick-reference","Quick Reference"],["versions","Test Versions"],["scoring","How Scoring Works"]];
 var KEY="asvab-course-v1",PKEY="asvab-profiles-v1";
 /* People who share this device. Each one gets a separate copy of the saved state. */
 var P={current:null,list:[]};
@@ -145,7 +146,7 @@ try{var pv=JSON.parse(localStorage.getItem(PKEY)||"null");if(pv&&Array.isArray(p
 function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P));}catch(e){}}
 function me(){for(var i=0;i<P.list.length;i++)if(P.list[i].id===P.current)return P.list[i];return null;}
 function dataKey(){return me()?KEY+":"+P.current:KEY;}
-function blank(){return {done:{},q:{},drills:[],check:null,tests:[]};}
+function blank(){return {done:{},q:{},drills:[],check:null,tests:[],fc:{},plan:null};}
 var S=blank();
 function loadState(){S=blank();try{var sv=JSON.parse(localStorage.getItem(dataKey())||"null");if(sv){for(var k in sv)S[k]=sv[k];}}catch(e){}}
 /* Hook for real accounts later. Leave null for device-only saving. To add accounts, set
@@ -176,6 +177,8 @@ function route(){
   else if(cur==="practice-test")viewTest();
   else if(cur==="progress")viewProgress();
   else if(cur==="sign-in")viewSignIn();
+  else if(cur==="study-plan")viewPlan();
+  else if(cur==="quick-reference")viewRef();
   else if(cur==="versions")viewVersions();
   else if(cur==="scoring")viewScoring();
   else if(sub(cur))viewSub(sub(cur));
@@ -227,7 +230,7 @@ function viewHome(){
   });
   app.innerHTML='<h1>Get ready for the ASVAB</h1>'+
   '<div class="card"><p>The ASVAB is the test every branch uses to decide whether you can enlist and which jobs you qualify for. This course teaches each part of it in plain language, gives you practice with explanations, and lets you drill at real test length and timing.</p>'+
-  '<h3>How to use it</h3><ol class="plain"><li>Take the <b>Starting-Point Check</b>. It shows which areas need the most work.</li><li>Open a subtest, read a lesson, and answer its check questions.</li><li>Use <b>Practice</b> until you stop missing questions, then try a <b>Timed drill</b>.</li><li>When you feel ready, take a full <b>Practice Test</b> and see what still needs work.</li></ol>'+
+  '<h3>How to use it</h3><ol class="plain"><li>Take the <b>Starting-Point Check</b>. It shows which areas need the most work.</li><li>Open the <b>Study Plan</b>. It lays out which lessons to do each week.</li><li>Open a subtest, read a lesson, and answer its check questions.</li><li>Use <b>Practice</b> until you stop missing questions, then try a <b>Timed drill</b>.</li><li>When you feel ready, take a full <b>Practice Test</b> and see what still needs work.</li></ol>'+
   '<div class="row" style="justify-content:flex-start"><button class="btn" data-go="check">'+(S.check&&Object.keys(S.check.ans||{}).length?"Continue the Starting-Point Check":"Take the Starting-Point Check")+'</button><button class="btn ghost" data-go="practice-test">Take a full Practice Test</button></div>'+
   '<p class="small muted">Your progress and scores are saved automatically in this browser. See them, back them up, or move them to another device on the <button class="btn ghost small" data-go="progress" style="padding:2px 8px">My Progress</button> page. Sharing this device? <button class="btn ghost small" data-go="sign-in" style="padding:2px 8px">Sign in</button> with your name so each person keeps their own progress.</p></div>'+
   '<h2>Subtests</h2><div class="grid">'+tiles+'</div>'+
@@ -287,13 +290,14 @@ function drawSub(s,c){
   stopTimer();
   var st=subState[s.id];
   var h='<h1>'+esc(s.name)+'</h1><p class="muted num">'+esc(s.about)+' On the test: '+s.catN+' questions in '+s.catT+' minutes on computer, '+s.ppN+' in '+s.ppT+' on paper.</p>'+
-  '<div class="tabs" role="tablist">'+["lessons","practice","timed"].map(function(t){return '<button role="tab" data-tab="'+t+'" aria-selected="'+(st.tab===t)+'">'+({lessons:"Lessons",practice:"Practice",timed:"Timed drill"})[t]+'</button>';}).join("")+'</div><div id="pane"></div>';
+  '<div class="tabs" role="tablist">'+(c.questions.length&&s.id!=="pc"?["lessons","practice","cards","timed"]:["lessons","practice","timed"]).map(function(t){return '<button role="tab" data-tab="'+t+'" aria-selected="'+(st.tab===t)+'">'+({lessons:"Lessons",practice:"Practice",cards:"Flashcards",timed:"Timed drill"})[t]+'</button>';}).join("")+'</div><div id="pane"></div>';
   app.innerHTML=h;
   var tb=app.querySelectorAll("[data-tab]");
   for(var i=0;i<tb.length;i++)tb[i].onclick=function(){st.tab=this.getAttribute("data-tab");st.lesson=null;drawSub(s,c);};
   var pane=document.getElementById("pane");
   if(st.tab==="lessons"){if(st.lesson)drawLesson(s,c,pane);else drawLessonList(s,c,pane);}
   else if(st.tab==="practice")drawPractice(s,c,pane);
+  else if(st.tab==="cards")drawCards(s,c,pane);
   else drawTimedStart(s,c,pane);
 }
 function drawLessonList(s,c,pane){
@@ -394,6 +398,94 @@ function runTimed(s,c,pane,mode){
   draw();
 }
 
+/* ---------- flashcards ---------- */
+function drawCards(s,c,pane){
+  if(!S.fc)S.fc={};
+  var deck=shuffle(c.questions).sort(function(a,b){return (S.fc[a.id]||0)-(S.fc[b.id]||0);}),i=0,shown=false;
+  function draw(){
+    var known=c.questions.filter(function(q){return S.fc[q.id]===1;}).length;
+    if(i>=deck.length){
+      pane.innerHTML='<div class="card"><h2>End of the deck</h2><p class="num">You have marked '+known+' of '+c.questions.length+' cards as known.</p><div class="row" style="justify-content:flex-start"><button class="btn" id="fc-again">Go through it again</button></div></div>';
+      document.getElementById("fc-again").onclick=function(){drawCards(s,c,pane);};return;
+    }
+    var q=deck[i];
+    pane.innerHTML='<div class="card"><div class="row"><span class="tag num">Card '+(i+1)+' of '+deck.length+'</span><span class="tag num">'+known+' known of '+c.questions.length+'</span></div>'+
+      '<p class="small muted">Say the answer to yourself, then check. Cards you have not marked as known come first.</p>'+
+      (q.g?'<div>'+q.g+'</div>':'')+'<p class="q">'+esc(q.q)+'</p>'+
+      (shown?'<div class="ex"><p><b>'+esc(q.o[q.a])+'</b></p><p class="small">'+esc(q.e)+'</p></div><div class="row"><button class="btn ghost" id="fc-no">Not yet</button><button class="btn" id="fc-yes">Knew it</button></div>'
+            :'<div class="row"><span></span><button class="btn" id="fc-show">Show answer</button></div>')+'</div>';
+    var sh=document.getElementById("fc-show");
+    if(sh)sh.onclick=function(){shown=true;draw();};
+    var y=document.getElementById("fc-yes"),n=document.getElementById("fc-no");
+    if(y)y.onclick=function(){S.fc[q.id]=1;save();i++;shown=false;draw();};
+    if(n)n.onclick=function(){S.fc[q.id]=0;save();i++;shown=false;draw();};
+  }
+  draw();
+}
+
+/* ---------- study plan ---------- */
+function viewPlan(){
+  app.innerHTML='<div class="card"><p>Building your plan.</p></div>';
+  Promise.all([getContent("check")].concat(ORDER.map(getContent))).then(function(all){
+    if(cur!=="study-plan")return;
+    var chk=all[0],cs=all.slice(1),hasCheck=!!(S.check&&S.check.view==="results"),bands={},names=["Start here","Building","Solid"];
+    if(hasCheck){var sc={};chk.questions.forEach(function(q,i){var k=q.s.toLowerCase();sc[k]=sc[k]||[0,0];sc[k][1]++;if(S.check.ans[i]===q.a)sc[k][0]++;});
+      for(var k in sc){var p=sc[k][0]/sc[k][1];bands[k]=p>=0.8?2:p>=0.5?1:0;}}
+    var weeks=(S.plan&&S.plan.weeks)||6,base=["ar","mk","wk","pc","gs","ei","mc","as","ao"];
+    function group(afqt){
+      var g=ORDER.map(function(id,k){return {s:sub(id),c:cs[k],band:bands[id]===undefined?1:bands[id]};}).filter(function(x){return !!x.s.afqt===afqt;});
+      g.sort(function(a,b){return a.band-b.band||base.indexOf(a.s.id)-base.indexOf(b.s.id);});
+      var out=[],more=true,r=0;
+      while(more){more=false;
+        g.forEach(function(x){var take=x.band===0?2:1;x.next=x.next||0;for(var t=0;t<take;t++){if(x.next<x.c.lessons.length){var l=x.c.lessons[x.next++];out.push({id:x.s.id,code:x.s.code,n:l.n,title:l.title});more=true;}}});r++;}
+      return out;
+    }
+    var items=group(true).concat(group(false)),studyWeeks=Math.max(1,weeks-1),cap=12*studyWeeks,main=items.slice(0,cap),extra=items.slice(cap),per=Math.ceil(main.length/studyWeeks);
+    var h='<h1>Study plan</h1><div class="card">'+
+      (hasCheck?'<p>This plan is built from your Starting-Point Check. The four subtests that decide whether you can enlist come first, and within each group your weakest areas come first and get more time.</p>'
+               :'<p>This is a general plan. Take the <button class="btn ghost small" data-go="check" style="padding:2px 8px">Starting-Point Check</button> and come back, and the plan will be rebuilt around your weak areas.</p>')+
+      '<div class="row" style="justify-content:flex-start"><span>Weeks until your test:</span>'+[2,4,6,8,12].map(function(w){return '<button class="btn'+(w===weeks?'':' ghost')+' small" data-w="'+w+'">'+w+'</button>';}).join("")+'</div>'+
+      '<p class="small muted">Each week is about 6 study sessions of 30 to 45 minutes. A lesson counts as done when you mark it done on its page.</p></div>';
+    if(hasCheck){h+='<div class="card"><h2>Where you stand</h2><p class="small">'+ORDER.filter(function(id){return bands[id]!==undefined;}).map(function(id){var b=bands[id];return esc(sub(id).name)+': <b class="'+["bad","warn","good"][b]+'">'+names[b]+'</b>';}).join(" &middot; ")+'</p></div>';}
+    for(var w=0;w<studyWeeks;w++){
+      var wk=main.slice(w*per,(w+1)*per);if(!wk.length)break;
+      var done=wk.filter(function(x){return S.done[x.id+"-"+x.n];}).length,subsW={};wk.forEach(function(x){subsW[x.code]=1;});
+      h+='<div class="card"><div class="row"><h2>Week '+(w+1)+'</h2><span class="tag num">'+done+' of '+wk.length+' lessons done</span></div><div class="bar"><i style="width:'+(100*done/wk.length)+'%"></i></div>';
+      wk.forEach(function(x){h+='<button class="lrow" data-pl="'+x.id+'" data-ln="'+x.n+'"><span><b>'+x.code+'</b> &middot; '+esc(x.title)+'</span>'+(S.done[x.id+"-"+x.n]?'<span class="pill good">Done</span>':'<span class="small muted">Open</span>')+'</button>';});
+      h+='<p class="small muted">Also this week: one timed drill in each subtest you studied ('+Object.keys(subsW).join(", ")+'), and ten minutes of Word Knowledge flashcards a day.'+(studyWeeks>=3&&w===Math.floor(studyWeeks/2)?' <b>Take a full Practice Test at the end of this week</b> to see how you are doing.':'')+'</p></div>';
+    }
+    h+='<div class="card"><h2>'+(weeks>1?'Week '+weeks+': ':'')+'Final week</h2><ul class="plain"><li>Take a full <button class="btn ghost small" data-go="practice-test" style="padding:2px 8px">Practice Test</button> early in the week, at the length of the version you expect to take.</li><li>Reread the lessons for any subtest that came out as Building or Needs work.</li><li>Go through the <button class="btn ghost small" data-go="quick-reference" style="padding:2px 8px">Quick Reference</button> page once a day.</li><li>Do only light review the day before the test, and get a full night of sleep.</li></ul></div>';
+    if(extra.length){h+='<div class="card"><h2>If you have extra time</h2><p class="small muted">These lessons did not fit in '+weeks+' weeks. They cover the subtests that affect job choices more than enlistment.</p>';
+      extra.forEach(function(x){h+='<button class="lrow" data-pl="'+x.id+'" data-ln="'+x.n+'"><span><b>'+x.code+'</b> &middot; '+esc(x.title)+'</span>'+(S.done[x.id+"-"+x.n]?'<span class="pill good">Done</span>':'<span class="small muted">Open</span>')+'</button>';});h+='</div>';}
+    app.innerHTML=h;
+    var wb=app.querySelectorAll("[data-w]");
+    for(var a=0;a<wb.length;a++)wb[a].onclick=function(){S.plan={weeks:parseInt(this.getAttribute("data-w"),10)};save();viewPlan();};
+    var pl=app.querySelectorAll("[data-pl]");
+    for(var b=0;b<pl.length;b++)pl[b].onclick=function(){var id=this.getAttribute("data-pl");subState[id]={tab:"lessons",lesson:parseInt(this.getAttribute("data-ln"),10)};go(id);};
+  }).catch(loadFail);
+}
+
+/* ---------- quick reference ---------- */
+var REF=[
+["Test day",["Bring valid identification. You need it to be let into the testing room.","Arrive on time. People who arrive late are turned away and have to reschedule.","No calculators. Scratch paper is provided.","A recruiter may drive you there but cannot come into the testing room.","Computer test: your scores are ready right after the session. Paper test: scoring takes a few days, and your recruiter is told when they are in.","Computer test: you cannot change an answer after you submit it, so check it first. If time is short, keep answering carefully.","Paper test: never leave a blank. There is no penalty for a wrong answer."]],
+["Arithmetic",["Order of operations: parentheses, exponents, multiply and divide left to right, add and subtract left to right.","Fractions: common denominator to add or subtract. Multiply straight across. To divide, flip the second and multiply.","Percent of a number: change the percent to a decimal and multiply. 15% of 40 is 0.15 x 40.","Percent change = amount of change / original amount.","Distance = rate x time. Average speed = total distance / total time.","Working together: add the fractions of the job done per hour, then flip.","Average = sum / count. Sum = average x count.","Simple interest = principal x rate x years.","Ratio a:b of a total: one share = total / (a + b).","Probability = ways it can happen / total outcomes. Two in a row: multiply."]],
+["Algebra",["Solve by doing the same thing to both sides.","Dividing or multiplying an inequality by a negative flips the sign.","Same base: multiply means add exponents, divide means subtract, power of a power means multiply.","Anything to the zero power is 1. A negative exponent means one over the positive power.","(x + a)(x + b) = x² + (a + b)x + ab.","a² − b² = (a + b)(a − b).","Slope = change in y / change in x. In y = mx + b, m is the slope and b is where the line crosses the y-axis.","Midpoint: average the x values and average the y values.","Perfect squares: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225.","Mean is the average, median is the middle value in order, mode is the most common, range is largest minus smallest."]],
+["Geometry",["Rectangle: perimeter 2(l + w), area l x w.","Triangle: area 1/2 x base x height. Angles add to 180 degrees.","Right triangle: a² + b² = c². Common sets: 3-4-5, 5-12-13, 8-15-17.","Circle: circumference 2πr, area πr². The diameter is twice the radius.","Trapezoid: area 1/2 x (base 1 + base 2) x height.","Box: volume l x w x h. Cube: volume s³, surface area 6s². Cylinder: volume πr²h.","Complementary angles add to 90 degrees. Supplementary angles add to 180 degrees."]],
+["Conversions",["12 inches = 1 foot. 3 feet = 1 yard. 5,280 feet = 1 mile.","16 ounces = 1 pound. 2,000 pounds = 1 ton.","2 cups = 1 pint. 2 pints = 1 quart. 4 quarts = 1 gallon.","Metric: kilo is 1,000, centi is one hundredth, milli is one thousandth.","Water freezes at 0 Celsius (32 Fahrenheit) and boils at 100 Celsius (212 Fahrenheit)."]],
+["Words and reading",["Not or against: un-, in-, im-, il-, ir-, dis-, anti-, contra-, mis-, mal-.","Time and place: pre- and fore- (before), post- (after), re- (again), sub- (under), super- (above), inter- (between), trans- (across), circum- (around).","Number: uni- and mono- (one), bi- (two), tri- (three), semi- (half), multi- and poly- (many).","Roots: aud (hear), vis and spect (see), dict (say), scrib (write), port (carry), rupt (break), cred (believe), chron (time), therm (heat), aqua and hydr (water), terr and geo (earth).","Reading: the answer must be supported by the passage. If you cannot point to the sentence, it is probably wrong.","Be suspicious of always, never, all, none, and only."]],
+["Science",["Cell: nucleus holds DNA, mitochondria release energy, ribosomes build proteins, the membrane controls what goes in and out.","Photosynthesis takes in carbon dioxide and water and gives off oxygen. Respiration does the reverse.","Arteries carry blood away from the heart. Veins carry it back.","Rock: igneous from cooled magma, sedimentary from pressed layers, metamorphic from heat and pressure.","Air is about 78 percent nitrogen and 21 percent oxygen.","Planets in order: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.","Atom: protons are positive, electrons are negative, neutrons have no charge. Atomic number = number of protons.","pH below 7 is acid, 7 is neutral, above 7 is base.","Symbols: Fe iron, Na sodium, K potassium, Au gold, Ag silver, Cu copper, Pb lead.","Newton: objects resist changes in motion, force = mass x acceleration, every action has an equal and opposite reaction.","Heat moves by conduction (contact), convection (moving fluid), and radiation (waves)."]],
+["Electronics",["Voltage = current x resistance. Current = voltage / resistance. Resistance = voltage / current.","Power = voltage x current.","Units: volts, amperes, ohms, watts, hertz, farads (capacitance), henrys (inductance).","Series: one path, same current everywhere, resistances add.","Parallel: every branch gets full voltage, and total resistance is less than the smallest branch. Two resistors: product / sum.","Ammeter goes in series. Voltmeter goes in parallel. Ohmmeter needs the power off.","House wiring: black is hot, white is neutral, green or bare is ground. Smaller gauge number means thicker wire.","Transformer: voltage changes in the same ratio as the turns. It works only on AC.","Diode: one-way valve. Capacitor: stores charge. Transistor: amplifies or switches. Rectifier: AC to DC."]],
+["Auto and shop",["Four strokes: intake, compression, power, exhaust.","Crankshaft turns piston motion into rotation. Camshaft works the valves.","Radiator and water pump cool. Oil pump and oil lubricate. Alternator charges the battery. Starter cranks the engine.","Clutch (manual) or torque converter (automatic) connects the engine to the transmission. The differential lets the wheels turn at different speeds.","Tire wear: both edges means too little air, center means too much, one side means alignment.","Level for horizontal, plumb bob for vertical, square for 90 degrees.","Claw hammer for nails, ball-peen for metal, mallet to avoid marring.","Crosscut saw across the grain, ripsaw along it, coping saw for curves, hacksaw for metal.","Tap cuts threads inside a hole. Die cuts threads on a rod.","Lower sandpaper grit numbers are coarser."]],
+["Mechanical",["Work = force x distance. Machines trade force for distance.","Lever: load x its distance = effort x its distance.","Ramp: force = weight x height / length.","Pulleys: count the rope segments holding up the load. A single fixed pulley gives no advantage.","Meshed gears turn in opposite directions. The gear with fewer teeth turns faster.","Belts: same direction, unless the belt is crossed.","Pressure = force / area. Pressure in a liquid depends on depth.","Hydraulics: same pressure on both pistons, so the bigger piston gets more force.","A weight on a beam is shared by the supports, and the closer support carries more.","Springs side by side stretch half as far. Springs end to end stretch twice as far.","Most things expand when heated."]],
+["Assembling Objects",["Shapes can be slid and turned. They are never flipped over.","Connection questions: check point A in every choice first, then point B.","Puzzle questions: find the most unusual piece and rule out every choice that does not contain it."]]
+];
+function viewRef(){
+  var h='<h1>Quick reference</h1><div class="card"><p>The facts and formulas worth having in your head on test day, one section for each part of the test. Read it through once a day in the last week.</p><div class="row" style="justify-content:flex-start"><button class="btn ghost" id="ref-print">Print this page</button><span class="small muted" id="ref-msg"></span></div></div>';
+  REF.forEach(function(r){h+='<div class="card"><h2>'+esc(r[0])+'</h2><ul class="plain">'+r[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>';});
+  app.innerHTML=h;
+  document.getElementById("ref-print").onclick=function(){try{window.print();}catch(e){}document.getElementById("ref-msg").textContent="If no print window opened, use your browser's own print command.";};
+}
+
 /* ---------- sign in: profiles kept on this device ---------- */
 function pinHash(pin,id){var s=id+"|"+pin,h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "h"+(h>>>0).toString(36);}
 function hasGuestData(){try{var g=JSON.parse(localStorage.getItem(KEY)||"null");return !!(g&&(Object.keys(g.done||{}).length||Object.keys(g.q||{}).length||(g.drills||[]).length||(g.tests||[]).length||g.check));}catch(e){return false;}}
@@ -459,7 +551,7 @@ function backupText(){var w=me();return JSON.stringify({app:"asvab-course",v:1,s
 function restoreFrom(text){
   var o;try{o=JSON.parse(text);}catch(e){return "That is not a valid backup. Paste the whole backup text, or choose the backup file.";}
   if(!o||o.app!=="asvab-course"||!o.data||typeof o.data!=="object")return "That file is not an ASVAB Course backup.";
-  var d=o.data;S={done:d.done||{},q:d.q||{},drills:Array.isArray(d.drills)?d.drills:[],check:d.check||null,tests:Array.isArray(d.tests)?d.tests:[]};
+  var d=o.data;S={done:d.done||{},q:d.q||{},drills:Array.isArray(d.drills)?d.drills:[],check:d.check||null,tests:Array.isArray(d.tests)?d.tests:[],fc:d.fc||{},plan:d.plan||null};
   save();return "";
 }
 function viewProgress(msg){
@@ -515,7 +607,7 @@ function viewProgress(msg){
     };
     document.getElementById("reset-1").onclick=function(){
       document.getElementById("reset-row").innerHTML='<button class="btn" id="reset-2">Yes, erase everything</button><button class="btn ghost" id="reset-no">Cancel</button>';
-      document.getElementById("reset-2").onclick=function(){S={done:{},q:{},drills:[],check:null,tests:[]};save();viewProgress("All progress on this device was erased.");};
+      document.getElementById("reset-2").onclick=function(){S=blank();save();viewProgress("All progress on this device was erased.");};
       document.getElementById("reset-no").onclick=function(){viewProgress();};
     };
     try{window.scrollTo(0,0);}catch(e){}

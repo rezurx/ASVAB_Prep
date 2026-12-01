@@ -18,6 +18,9 @@ Made by John W. Brown as an independent personal project.
   - Mechanical Comprehension
   - Assembling Objects
 - **Full-length practice tests:** all nine subtests in test order, each with its own clock, at computer length (135 questions) and paper length (225 questions).
+- **Study Plan:** a week-by-week lesson schedule built from the Starting-Point Check results and the number of weeks until the test.
+- **Flashcards:** every fact-based subtest has a flashcard deck that brings back the cards not yet known.
+- **Quick Reference:** a printable page of the formulas and facts worth memorizing, plus test-day rules.
 - **Sign in:** people who share a device each add their name, with an optional PIN, and keep separate progress.
 - **My Progress:** lessons done, drill and practice test scores, and backup and restore.
 - **Reference pages:** how the test versions differ and how scoring works, with links to official sources.
