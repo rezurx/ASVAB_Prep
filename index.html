@@ -92,6 +92,7 @@ th{font-family:var(--display);font-size:16px;text-transform:uppercase;letter-spa
 .sec .bar{grid-column:1/-1;height:10px}
 .qbox{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
 .timer{font-family:var(--display);font-size:26px}
+input[type=file]{font:inherit;color:var(--ink);max-width:100%}
 textarea{width:100%;min-height:170px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px}
 details{border-top:1px solid var(--line);padding:10px 0}
 details summary{cursor:pointer;font-weight:500}
@@ -134,7 +135,7 @@ var SUBS=[
  {id:"mc",code:"MC",name:"Mechanical Comprehension",about:"Levers, gears, pulleys, forces, and fluids.",catN:15,catT:22,ppN:25,ppT:19,ready:true,lessons:8},
  {id:"ao",code:"AO",name:"Assembling Objects",about:"Spatial puzzles: how pieces fit and connect.",catN:15,catT:18,ppN:25,ppT:15,ready:true,lessons:4}
 ];
-var NAV=[["home","Home"],["check","Starting-Point Check"],["practice-test","Practice Test"],["versions","Test Versions"],["scoring","How Scoring Works"]];
+var NAV=[["home","Home"],["check","Starting-Point Check"],["practice-test","Practice Test"],["progress","My Progress"],["versions","Test Versions"],["scoring","How Scoring Works"]];
 var KEY="asvab-course-v1";
 var S={done:{},q:{},drills:[],check:null};
 try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){for(var k in sv)S[k]=sv[k];}}catch(e){}
@@ -159,6 +160,7 @@ function route(){
   navEl.innerHTML=h;
   if(cur==="check")viewCheck();
   else if(cur==="practice-test")viewTest();
+  else if(cur==="progress")viewProgress();
   else if(cur==="versions")viewVersions();
   else if(cur==="scoring")viewScoring();
   else if(sub(cur))viewSub(sub(cur));
@@ -212,7 +214,7 @@ function viewHome(){
   '<div class="card"><p>The ASVAB is the test every branch uses to decide whether you can enlist and which jobs you qualify for. This course teaches each part of it in plain language, gives you practice with explanations, and lets you drill at real test length and timing.</p>'+
   '<h3>How to use it</h3><ol class="plain"><li>Take the <b>Starting-Point Check</b>. It shows which areas need the most work.</li><li>Open a subtest, read a lesson, and answer its check questions.</li><li>Use <b>Practice</b> until you stop missing questions, then try a <b>Timed drill</b>.</li><li>When you feel ready, take a full <b>Practice Test</b> and see what still needs work.</li></ol>'+
   '<div class="row" style="justify-content:flex-start"><button class="btn" data-go="check">'+(S.check&&Object.keys(S.check.ans||{}).length?"Continue the Starting-Point Check":"Take the Starting-Point Check")+'</button><button class="btn ghost" data-go="practice-test">Take a full Practice Test</button></div>'+
-  '<p class="small muted">Your progress is saved in this browser only. It will not follow you to another device.</p></div>'+
+  '<p class="small muted">Your progress and scores are saved automatically in this browser. See them, back them up, or move them to another device on the <button class="btn ghost small" data-go="progress" style="padding:2px 8px">My Progress</button> page.</p></div>'+
   '<h2>Subtests</h2><div class="grid">'+tiles+'</div>'+
   '';
 }
@@ -375,6 +377,74 @@ function runTimed(s,c,pane,mode){
   }
   timer=setInterval(function(){var el=document.getElementById("clock");if(left()<=0){finish();}else if(el){el.textContent=fmt(left());}},1000);
   draw();
+}
+
+/* ---------- my progress: scores, backup, restore ---------- */
+function backupText(){return JSON.stringify({app:"asvab-course",v:1,saved:new Date().toISOString(),data:S});}
+function restoreFrom(text){
+  var o;try{o=JSON.parse(text);}catch(e){return "That is not a valid backup. Paste the whole backup text, or choose the backup file.";}
+  if(!o||o.app!=="asvab-course"||!o.data||typeof o.data!=="object")return "That file is not an ASVAB Course backup.";
+  var d=o.data;S={done:d.done||{},q:d.q||{},drills:Array.isArray(d.drills)?d.drills:[],check:d.check||null,tests:Array.isArray(d.tests)?d.tests:[]};
+  save();return "";
+}
+function viewProgress(msg){
+  app.innerHTML='<div class="card"><p>Loading your progress.</p></div>';
+  Promise.all(ORDER.map(getContent)).then(function(cs){
+    if(cur!=="progress")return;
+    var rows="",lessonsDone=0,lessonsAll=0;
+    ORDER.forEach(function(id,k){
+      var s=sub(id),c=cs[k],d=0;for(var i=1;i<=s.lessons;i++)if(S.done[id+"-"+i])d++;
+      lessonsDone+=d;lessonsAll+=s.lessons;
+      var right=c.questions.filter(function(q){return S.q[q.id]===1;}).length;
+      var dr=S.drills.filter(function(x){return x.sub===id;}),last=dr[dr.length-1],best=null;
+      dr.forEach(function(x){if(!best||x.right/x.total>best.right/best.total)best=x;});
+      rows+='<tr><td><button class="btn ghost small" data-go="'+id+'">'+esc(s.name)+'</button></td><td class="num">'+d+' / '+s.lessons+'</td><td class="num">'+(c.questions.length?right+' / '+c.questions.length:'n/a')+'</td><td class="num">'+dr.length+'</td><td class="num">'+(last?last.right+' / '+last.total:'none yet')+'</td><td class="num">'+(best?best.right+' / '+best.total:'none yet')+'</td></tr>';
+    });
+    var tests=(S.tests||[]).slice().reverse(),drills=S.drills.slice(-15).reverse();
+    var chk=S.check&&S.check.view==="results"?"Finished":(S.check&&Object.keys(S.check.ans||{}).length?"Started":"Not started");
+    var h='<h1>My progress</h1>'+(msg?'<div class="card"><p><b>'+esc(msg)+'</b></p></div>':'')+
+      '<div class="card"><p class="num">Lessons done: <b>'+lessonsDone+' of '+lessonsAll+'</b>. Timed drills taken: <b>'+S.drills.length+'</b>. Practice tests taken: <b>'+tests.length+'</b>. Starting-Point Check: <b>'+chk+'</b>.</p>'+
+      '<p class="small muted">Your progress and scores are saved automatically in this browser on this device. They are not sent anywhere. Clearing your browser data erases them, and they do not appear on another phone or computer unless you move them with a backup (below).</p></div>'+
+      '<div class="card"><h2>By subtest</h2><div class="tblwrap"><table><tr><th>Subtest</th><th>Lessons</th><th>Bank questions right</th><th>Drills</th><th>Last drill</th><th>Best drill</th></tr>'+rows+'</table></div></div>'+
+      '<div class="card"><h2>Practice tests</h2>'+(tests.length?'<div class="tblwrap"><table><tr><th>Date</th><th>Type</th><th>All subtests</th><th>AFQT subtests</th></tr>'+tests.map(function(t){return '<tr><td>'+esc(t.date)+'</td><td>'+(t.mode==="cat"?"Computer":"Paper")+'</td><td class="num">'+t.right+' / '+t.total+'</td><td class="num">'+t.aRight+' / '+t.aTotal+'</td></tr>';}).join("")+'</table></div>':'<p class="muted">No practice tests yet.</p>')+'</div>'+
+      '<div class="card"><h2>Recent timed drills</h2>'+(drills.length?'<div class="tblwrap"><table><tr><th>Date</th><th>Subtest</th><th>Type</th><th>Score</th><th>Time used</th></tr>'+drills.map(function(d){var s=sub(d.sub);return '<tr><td>'+esc(d.date)+'</td><td>'+esc(s?s.name:d.sub)+'</td><td>'+(d.mode==="cat"?"Computer":"Paper")+'</td><td class="num">'+d.right+' / '+d.total+'</td><td class="num">'+fmt(d.used)+'</td></tr>';}).join("")+'</table></div>':'<p class="muted">No timed drills yet.</p>')+'</div>'+
+      '<div class="card"><h2>Back up or move your progress</h2><p>A backup holds everything on this page. Use it to protect your progress, or to carry it to another phone or computer.</p>'+
+      '<div class="row" style="justify-content:flex-start"><button class="btn" id="bk-file">Save a backup file</button><button class="btn ghost" id="bk-copy">Copy backup as text</button><span class="small muted" id="bk-msg"></span></div>'+
+      '<h3>Restore from a backup</h3><p class="small muted">Choose a backup file, or paste backup text into the box. Restoring replaces the progress saved on this device.</p>'+
+      '<input type="file" id="rs-file" accept=".json,application/json,text/plain"><textarea id="rs-text" placeholder="Or paste backup text here" style="min-height:90px"></textarea>'+
+      '<div class="row" style="justify-content:flex-start"><button class="btn ghost" id="rs-go">Restore</button><span class="small" id="rs-msg"></span></div></div>'+
+      '<div class="card"><h2>Start over</h2><p class="small muted">This erases all progress and scores saved on this device. It cannot be undone, so save a backup first if you might want them back.</p><div class="row" style="justify-content:flex-start" id="reset-row"><button class="btn ghost" id="reset-1">Erase my progress</button></div></div>';
+    app.innerHTML=h;
+    var bm=document.getElementById("bk-msg");
+    document.getElementById("bk-file").onclick=function(){
+      try{var b=new Blob([backupText()],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="asvab-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},2000);bm.textContent="Backup file saved to your downloads. If nothing downloaded, use Copy backup as text.";}
+      catch(e){bm.textContent="This browser would not save a file. Use Copy backup as text.";}
+    };
+    document.getElementById("bk-copy").onclick=function(){
+      var t=document.getElementById("rs-text"),txt=backupText();
+      function shown(){t.value=txt;t.focus();t.select();bm.textContent="The backup text is in the box below. Select it all and copy it.";}
+      try{navigator.clipboard.writeText(txt).then(function(){bm.textContent="Backup text copied. Paste it somewhere safe, such as a note or an email to yourself.";},shown);}catch(e){shown();}
+    };
+    var pending=null,rm=document.getElementById("rs-msg");
+    document.getElementById("rs-file").onchange=function(){
+      var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();
+      r.onload=function(){document.getElementById("rs-text").value=String(r.result);rm.textContent="File loaded. Press Restore to use it.";};
+      r.onerror=function(){rm.textContent="That file could not be read.";};r.readAsText(f);
+    };
+    document.getElementById("rs-go").onclick=function(){
+      var txt=document.getElementById("rs-text").value.trim();
+      if(!txt){rm.textContent="Choose a backup file or paste backup text first.";return;}
+      if(pending!==txt){pending=txt;this.textContent="Yes, replace my progress";rm.textContent="This replaces the progress on this device. Press again to confirm.";return;}
+      var err=restoreFrom(txt);
+      if(err){pending=null;this.textContent="Restore";rm.textContent=err;}else viewProgress("Progress restored from your backup.");
+    };
+    document.getElementById("reset-1").onclick=function(){
+      document.getElementById("reset-row").innerHTML='<button class="btn" id="reset-2">Yes, erase everything</button><button class="btn ghost" id="reset-no">Cancel</button>';
+      document.getElementById("reset-2").onclick=function(){S={done:{},q:{},drills:[],check:null,tests:[]};save();viewProgress("All progress on this device was erased.");};
+      document.getElementById("reset-no").onclick=function(){viewProgress();};
+    };
+    try{window.scrollTo(0,0);}catch(e){}
+  }).catch(loadFail);
 }
 
 /* ---------- full-length practice test ---------- */

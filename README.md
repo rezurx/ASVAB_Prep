@@ -18,6 +18,7 @@ Made by John W. Brown as an independent personal project.
   - Mechanical Comprehension
   - Assembling Objects
 - **Full-length practice tests:** all nine subtests in test order, each with its own clock, at computer length (135 questions) and paper length (225 questions).
+- **My Progress:** lessons done, drill and practice test scores, and backup and restore.
 - **Reference pages:** how the test versions differ and how scoring works, with links to official sources.
 
 Many questions are generated fresh each time, so drills and practice tests do not repeat.
@@ -42,7 +43,7 @@ Plain static files with no build step.
 - `gen.js`: question generators and diagram drawing.
 - `content/`: lessons and question banks, one JSON file per subtest, plus the diagnostic.
 
-Progress is saved in the browser only. Nothing is sent anywhere, and nothing syncs between devices.
+Progress and practice scores are saved automatically in the browser. Nothing is sent anywhere. The My Progress page shows lessons done, drill scores, and practice test history, and lets a person save a backup file to protect their progress or move it to another device.
 
 ## Important limits
 
