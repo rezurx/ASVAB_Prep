@@ -82,6 +82,10 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .lrow{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;color:var(--ink)}
 .lrow:first-child{border-top:0}
 .ex{background:var(--paper);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.picbox{background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px;display:inline-block;line-height:0}
+.picbox img{max-width:100%;height:auto}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pics figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .tip{border-left:4px solid var(--warn);padding:4px 0 4px 14px}
 .tblwrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -194,7 +198,7 @@ window.addEventListener("hashchange",function(){var id=(location.hash||"#home").
 /* ---------- shared question rendering ---------- */
 var L=["A","B","C","D"];
 function qHTML(q,sel,reveal){
-  var h=(q.p?'<p class="passage">'+esc(q.p)+'</p>':'')+(q.g?'<div>'+q.g+'</div>':'')+'<p class="q">'+esc(q.q)+'</p><div class="opts'+(q.oh?" img":"")+'">';
+  var h=(q.p?'<p class="passage">'+esc(q.p)+'</p>':'')+(q.g?'<div>'+q.g+'</div>':'')+(q.im?'<div class="picbox"><img src="img/'+q.im+'" alt="Line drawing of the item this question asks about" width="240" height="240"></div>':'')+'<p class="q">'+esc(q.q)+'</p><div class="opts'+(q.oh?" img":"")+'">';
   q.o.forEach(function(o,k){
     var c="opt";if(reveal){if(k===q.a)c+=" right";else if(k===sel)c+=" wrong";}
     h+='<button class="'+c+'" data-k="'+k+'" aria-pressed="'+(sel===k)+'"'+(reveal?" disabled":"")+'><b>'+L[k]+'</b><span>'+(q.oh?o:esc(o))+'</span></button>';
@@ -317,6 +321,7 @@ function drawLesson(s,c,pane){
     if(b.t==="p")h+='<p>'+esc(b.x)+'</p>';
     else if(b.t==="h")h+='<h3>'+esc(b.x)+'</h3>';
     else if(b.t==="ul")h+='<ul class="plain">'+b.x.map(function(i){return '<li>'+esc(i)+'</li>';}).join("")+'</ul>';
+    else if(b.t==="pics")h+='<div class="pics">'+b.x.map(function(i){return '<figure><div class="picbox"><img src="img/'+i[0]+'" alt="'+esc(i[1])+'" width="140" height="140" loading="lazy"></div><figcaption class="small">'+esc(i[1])+'</figcaption></figure>';}).join("")+'</div>';
     else if(b.t==="g")h+='<div class="grid">'+b.x.map(function(i){return '<div class="ex">'+i.s+'<span class="small">'+esc(i.c)+'</span></div>';}).join("")+'</div>';
     else if(b.t==="tip")h+='<p class="tip">'+esc(b.x)+'</p>';
     else if(b.t==="ex")h+='<div class="ex"><span class="tag">Worked example</span><p><b>'+esc(b.q)+'</b></p><ol class="plain">'+b.steps.map(function(i){return '<li>'+esc(i)+'</li>';}).join("")+'</ol><p>Answer: <b>'+esc(b.a)+'</b></p></div>';
@@ -411,7 +416,7 @@ function drawCards(s,c,pane){
     var q=deck[i];
     pane.innerHTML='<div class="card"><div class="row"><span class="tag num">Card '+(i+1)+' of '+deck.length+'</span><span class="tag num">'+known+' known of '+c.questions.length+'</span></div>'+
       '<p class="small muted">Say the answer to yourself, then check. Cards you have not marked as known come first.</p>'+
-      (q.g?'<div>'+q.g+'</div>':'')+'<p class="q">'+esc(q.q)+'</p>'+
+      (q.g?'<div>'+q.g+'</div>':'')+(q.im?'<div class="picbox"><img src="img/'+q.im+'" alt="Line drawing of the item this card asks about" width="240" height="240"></div>':'')+'<p class="q">'+esc(q.q)+'</p>'+
       (shown?'<div class="ex"><p><b>'+esc(q.o[q.a])+'</b></p><p class="small">'+esc(q.e)+'</p></div><div class="row"><button class="btn ghost" id="fc-no">Not yet</button><button class="btn" id="fc-yes">Knew it</button></div>'
             :'<div class="row"><span></span><button class="btn" id="fc-show">Show answer</button></div>')+'</div>';
     var sh=document.getElementById("fc-show");

@@ -25,6 +25,8 @@ Made by John W. Brown as an independent personal project.
 - **My Progress:** lessons done, drill and practice test scores, and backup and restore.
 - **Reference pages:** how the test versions differ and how scoring works, with links to official sources.
 
+Auto and Shop includes picture questions and picture glossaries of tools, fasteners, and engine parts.
+
 Many questions are generated fresh each time, so drills and practice tests do not repeat.
 
 ## Using it
@@ -45,6 +47,7 @@ Plain static files with no build step.
 
 - `index.html`: the whole app.
 - `gen.js`: question generators and diagram drawing.
+- `img/`: line drawings of tools and parts used in Auto and Shop.
 - `content/`: lessons and question banks, one JSON file per subtest, plus the diagnostic.
 
 Progress and practice scores are saved automatically in the browser. Nothing is sent anywhere. The My Progress page shows lessons done, drill scores, and practice test history, and lets a person save a backup file to protect their progress or move it to another device.
