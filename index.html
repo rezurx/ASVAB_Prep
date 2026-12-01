@@ -92,6 +92,8 @@ th{font-family:var(--display);font-size:16px;text-transform:uppercase;letter-spa
 .sec .bar{grid-column:1/-1;height:10px}
 .qbox{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
 .timer{font-family:var(--display);font-size:26px}
+input[type=text],input[type=password]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;max-width:340px;width:100%}
+label{display:flex;gap:8px;align-items:center}
 input[type=file]{font:inherit;color:var(--ink);max-width:100%}
 textarea{width:100%;min-height:170px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px}
 details{border-top:1px solid var(--line);padding:10px 0}
@@ -109,7 +111,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="wrap">
 <header>
   <div class="stripe"></div>
-  <div class="brand">ASVAB Course</div>
+  <div class="row"><div class="brand">ASVAB Course</div><div class="small muted" id="acct"></div></div>
   <nav id="nav" aria-label="Sections"></nav>
 </header>
 <main id="app"><div class="card"><p>Loading the course.</p></div></main>
@@ -136,10 +138,21 @@ var SUBS=[
  {id:"ao",code:"AO",name:"Assembling Objects",about:"Spatial puzzles: how pieces fit and connect.",catN:15,catT:18,ppN:25,ppT:15,ready:true,lessons:4}
 ];
 var NAV=[["home","Home"],["check","Starting-Point Check"],["practice-test","Practice Test"],["progress","My Progress"],["versions","Test Versions"],["scoring","How Scoring Works"]];
-var KEY="asvab-course-v1";
-var S={done:{},q:{},drills:[],check:null};
-try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){for(var k in sv)S[k]=sv[k];}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var KEY="asvab-course-v1",PKEY="asvab-profiles-v1";
+/* People who share this device. Each one gets a separate copy of the saved state. */
+var P={current:null,list:[]};
+try{var pv=JSON.parse(localStorage.getItem(PKEY)||"null");if(pv&&Array.isArray(pv.list))P=pv;}catch(e){}
+function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P));}catch(e){}}
+function me(){for(var i=0;i<P.list.length;i++)if(P.list[i].id===P.current)return P.list[i];return null;}
+function dataKey(){return me()?KEY+":"+P.current:KEY;}
+function blank(){return {done:{},q:{},drills:[],check:null,tests:[]};}
+var S=blank();
+function loadState(){S=blank();try{var sv=JSON.parse(localStorage.getItem(dataKey())||"null");if(sv){for(var k in sv)S[k]=sv[k];}}catch(e){}}
+/* Hook for real accounts later. Leave null for device-only saving. To add accounts, set
+   Sync = {push: function(profile, state){...}} to send the state to a server after every save. */
+var Sync=null;
+function save(){try{localStorage.setItem(dataKey(),JSON.stringify(S));}catch(e){}if(Sync&&me()){try{Sync.push(me(),S);}catch(e){}}}
+loadState();
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function sub(id){for(var i=0;i<SUBS.length;i++)if(SUBS[i].id===id)return SUBS[i];return null;}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -158,9 +171,11 @@ function route(){
   NAV.forEach(function(n){h+='<button data-go="'+n[0]+'"'+(cur===n[0]?' aria-current="page"':'')+'>'+n[1]+'</button>';});
   SUBS.forEach(function(s){h+='<button data-go="'+s.id+'" title="'+esc(s.name)+'"'+(cur===s.id?' aria-current="page"':'')+'>'+s.code+'</button>';});
   navEl.innerHTML=h;
+  var who=me();document.getElementById("acct").innerHTML=who?'Signed in as <b>'+esc(who.name)+'</b> <button class="btn ghost small" data-go="sign-in" style="padding:2px 8px">Switch person</button>':'Not signed in <button class="btn ghost small" data-go="sign-in" style="padding:2px 8px">Sign in</button>';
   if(cur==="check")viewCheck();
   else if(cur==="practice-test")viewTest();
   else if(cur==="progress")viewProgress();
+  else if(cur==="sign-in")viewSignIn();
   else if(cur==="versions")viewVersions();
   else if(cur==="scoring")viewScoring();
   else if(sub(cur))viewSub(sub(cur));
@@ -214,7 +229,7 @@ function viewHome(){
   '<div class="card"><p>The ASVAB is the test every branch uses to decide whether you can enlist and which jobs you qualify for. This course teaches each part of it in plain language, gives you practice with explanations, and lets you drill at real test length and timing.</p>'+
   '<h3>How to use it</h3><ol class="plain"><li>Take the <b>Starting-Point Check</b>. It shows which areas need the most work.</li><li>Open a subtest, read a lesson, and answer its check questions.</li><li>Use <b>Practice</b> until you stop missing questions, then try a <b>Timed drill</b>.</li><li>When you feel ready, take a full <b>Practice Test</b> and see what still needs work.</li></ol>'+
   '<div class="row" style="justify-content:flex-start"><button class="btn" data-go="check">'+(S.check&&Object.keys(S.check.ans||{}).length?"Continue the Starting-Point Check":"Take the Starting-Point Check")+'</button><button class="btn ghost" data-go="practice-test">Take a full Practice Test</button></div>'+
-  '<p class="small muted">Your progress and scores are saved automatically in this browser. See them, back them up, or move them to another device on the <button class="btn ghost small" data-go="progress" style="padding:2px 8px">My Progress</button> page.</p></div>'+
+  '<p class="small muted">Your progress and scores are saved automatically in this browser. See them, back them up, or move them to another device on the <button class="btn ghost small" data-go="progress" style="padding:2px 8px">My Progress</button> page. Sharing this device? <button class="btn ghost small" data-go="sign-in" style="padding:2px 8px">Sign in</button> with your name so each person keeps their own progress.</p></div>'+
   '<h2>Subtests</h2><div class="grid">'+tiles+'</div>'+
   '';
 }
@@ -379,8 +394,68 @@ function runTimed(s,c,pane,mode){
   draw();
 }
 
+/* ---------- sign in: profiles kept on this device ---------- */
+function pinHash(pin,id){var s=id+"|"+pin,h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "h"+(h>>>0).toString(36);}
+function hasGuestData(){try{var g=JSON.parse(localStorage.getItem(KEY)||"null");return !!(g&&(Object.keys(g.done||{}).length||Object.keys(g.q||{}).length||(g.drills||[]).length||(g.tests||[]).length||g.check));}catch(e){return false;}}
+function signIn(id){P.current=id;saveP();loadState();go("home");}
+function viewSignIn(msg){
+  var m=me(),h='<h1>Who is studying?</h1>'+(msg?'<div class="card"><p><b>'+esc(msg)+'</b></p></div>':'');
+  if(m)h+='<div class="card"><p>Signed in as <b>'+esc(m.name)+'</b>.</p><div class="row" style="justify-content:flex-start"><button class="btn" data-go="home">Keep studying</button><button class="btn ghost" id="so">Sign out</button></div></div>';
+  if(P.list.length){
+    h+='<div class="card"><h2>'+(m?"Switch to someone else":"Choose your name")+'</h2>';
+    P.list.forEach(function(p){
+      h+='<div class="sec" data-row="'+p.id+'"><div><h3>'+esc(p.name)+(p.id===P.current?' <span class="pill good">Signed in</span>':'')+'</h3><p class="small muted">'+(p.pin?"Has a PIN. ":"")+'Added '+esc(p.created||"")+'</p></div>'+
+        '<div class="row"><button class="btn'+(p.id===P.current?" ghost":"")+'" data-open="'+p.id+'">'+(p.id===P.current?"Signed in":"Sign in")+'</button><button class="btn ghost small" data-rm="'+p.id+'">Remove</button></div><div class="row" style="grid-column:1/-1;justify-content:flex-start" id="x-'+p.id+'"></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="card"><h2>Add a person</h2><p class="small muted">Each person gets their own lessons, scores, and practice test history on this device.</p>'+
+    '<label class="small" for="np-name">Name</label><input id="np-name" type="text" maxlength="30" autocomplete="off" placeholder="First name is enough">'+
+    '<label class="small" for="np-pin">PIN (optional, 4 to 8 digits)</label><input id="np-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Leave empty for no PIN">'+
+    (hasGuestData()?'<label class="small"><input type="checkbox" id="np-keep" checked> Bring in the progress already saved on this device</label>':'')+
+    '<div class="row" style="justify-content:flex-start"><button class="btn" id="np-go">Add and sign in</button><span class="small bad" id="np-msg"></span></div></div>'+
+    (m?'':'<div class="row" style="justify-content:flex-start"><button class="btn ghost" data-go="home">Continue without signing in</button></div>')+
+    '<p class="small muted">Names and progress stay in this browser on this device. They are not sent anywhere, and they do not appear on another phone or computer. To move progress, use the backup on the My Progress page. A PIN keeps other people who share this device out of your progress, but it is not strong security, and a forgotten PIN cannot be recovered.</p>';
+  app.innerHTML=h;
+  var so=document.getElementById("so");
+  if(so)so.onclick=function(){P.current=null;saveP();loadState();cur="sign-in";route();};
+  var ob=app.querySelectorAll("[data-open]");
+  for(var i=0;i<ob.length;i++)ob[i].onclick=function(){
+    var id=this.getAttribute("data-open"),p=P.list.filter(function(x){return x.id===id;})[0];
+    if(!p||id===P.current)return;
+    if(!p.pin){signIn(id);return;}
+    var box=document.getElementById("x-"+id);
+    box.innerHTML='<input type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN" id="pin-'+id+'" style="max-width:140px"><button class="btn" id="pgo-'+id+'">Open</button><span class="small bad" id="pm-'+id+'"></span>';
+    var inp=document.getElementById("pin-"+id);
+    function tryPin(){if(pinHash(inp.value,id)===p.pin)signIn(id);else document.getElementById("pm-"+id).textContent="That PIN does not match.";}
+    document.getElementById("pgo-"+id).onclick=tryPin;
+    inp.onkeydown=function(e){if(e.key==="Enter")tryPin();};
+    try{inp.focus();}catch(e){}
+  };
+  var rb=app.querySelectorAll("[data-rm]");
+  for(var j=0;j<rb.length;j++)rb[j].onclick=function(){
+    var id=this.getAttribute("data-rm"),p=P.list.filter(function(x){return x.id===id;})[0],box=document.getElementById("x-"+id);
+    box.innerHTML='<span class="small">Remove '+esc(p.name)+' and erase their progress from this device? This cannot be undone.</span><button class="btn" id="ry-'+id+'">Yes, remove</button><button class="btn ghost" id="rn-'+id+'">Cancel</button>';
+    document.getElementById("rn-"+id).onclick=function(){box.innerHTML="";};
+    document.getElementById("ry-"+id).onclick=function(){
+      try{localStorage.removeItem(KEY+":"+id);}catch(e){}
+      P.list=P.list.filter(function(x){return x.id!==id;});if(P.current===id)P.current=null;saveP();loadState();cur="sign-in";route();
+    };
+  };
+  document.getElementById("np-go").onclick=function(){
+    var name=document.getElementById("np-name").value.replace(/\s+/g," ").trim(),pin=document.getElementById("np-pin").value.trim(),msgEl=document.getElementById("np-msg");
+    if(!name){msgEl.textContent="Type a name first.";return;}
+    if(P.list.some(function(x){return x.name.toLowerCase()===name.toLowerCase();})){msgEl.textContent="That name is already here. Sign in above, or use a different name.";return;}
+    if(pin&&!/^\d{4,8}$/.test(pin)){msgEl.textContent="A PIN must be 4 to 8 digits, or leave it empty.";return;}
+    var id="p"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),keep=document.getElementById("np-keep");
+    var p={id:id,name:name,created:new Date().toLocaleDateString()};if(pin)p.pin=pinHash(pin,id);
+    if(keep&&keep.checked){try{var g=localStorage.getItem(KEY);if(g){localStorage.setItem(KEY+":"+id,g);localStorage.removeItem(KEY);}}catch(e){}}
+    P.list.push(p);saveP();signIn(id);
+  };
+}
+
 /* ---------- my progress: scores, backup, restore ---------- */
-function backupText(){return JSON.stringify({app:"asvab-course",v:1,saved:new Date().toISOString(),data:S});}
+function backupText(){var w=me();return JSON.stringify({app:"asvab-course",v:1,saved:new Date().toISOString(),name:w?w.name:"",data:S});}
 function restoreFrom(text){
   var o;try{o=JSON.parse(text);}catch(e){return "That is not a valid backup. Paste the whole backup text, or choose the backup file.";}
   if(!o||o.app!=="asvab-course"||!o.data||typeof o.data!=="object")return "That file is not an ASVAB Course backup.";
@@ -402,7 +477,7 @@ function viewProgress(msg){
     });
     var tests=(S.tests||[]).slice().reverse(),drills=S.drills.slice(-15).reverse();
     var chk=S.check&&S.check.view==="results"?"Finished":(S.check&&Object.keys(S.check.ans||{}).length?"Started":"Not started");
-    var h='<h1>My progress</h1>'+(msg?'<div class="card"><p><b>'+esc(msg)+'</b></p></div>':'')+
+    var w0=me();var h='<h1>My progress</h1>'+(w0?'<p class="muted">Showing progress for <b>'+esc(w0.name)+'</b>.</p>':'<p class="muted">You are not signed in. This is the progress saved on this device without a name.</p>')+(msg?'<div class="card"><p><b>'+esc(msg)+'</b></p></div>':'')+
       '<div class="card"><p class="num">Lessons done: <b>'+lessonsDone+' of '+lessonsAll+'</b>. Timed drills taken: <b>'+S.drills.length+'</b>. Practice tests taken: <b>'+tests.length+'</b>. Starting-Point Check: <b>'+chk+'</b>.</p>'+
       '<p class="small muted">Your progress and scores are saved automatically in this browser on this device. They are not sent anywhere. Clearing your browser data erases them, and they do not appear on another phone or computer unless you move them with a backup (below).</p></div>'+
       '<div class="card"><h2>By subtest</h2><div class="tblwrap"><table><tr><th>Subtest</th><th>Lessons</th><th>Bank questions right</th><th>Drills</th><th>Last drill</th><th>Best drill</th></tr>'+rows+'</table></div></div>'+
@@ -590,6 +665,7 @@ function drawCheck(c){
 }
 
 cur=(location.hash||"#home").slice(1)||"home";
+if(P.list.length&&!me()&&cur==="home")cur="sign-in";
 route();
 </script>
 </body>
