@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASVAB Course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one work column with a wrapping nav on top; summary before detail on every page */
+  --paper:#f3f5f7; --card:#ffffff; --ink:#14233a; --muted:#566579; --line:#d3dae3;
+  --accent:#e2a100; --accent-ink:#14233a;
+  --good:#1f7a4d; --warn:#b06a00; --bad:#b3372f;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0f1a2a; --card:#17253a; --ink:#e8edf4; --muted:#9fb0c5; --line:#2c3d56;
+    --accent:#f2b82a; --accent-ink:#14233a;
+    --good:#5fc48f; --warn:#f0b04a; --bad:#f08a80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0f1a2a; --card:#17253a; --ink:#e8edf4; --muted:#9fb0c5; --line:#2c3d56;
+  --accent:#f2b82a; --accent-ink:#14233a;
+  --good:#5fc48f; --warn:#f0b04a; --bad:#f08a80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:780px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:20px}
+main{display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:40px;text-transform:uppercase}
+h2{font-size:27px;text-transform:uppercase}
+h3{font-size:21px}
+p{margin:0;max-width:66ch}
+a{color:inherit}
+.stripe{height:8px;border-radius:2px;background:repeating-linear-gradient(135deg,var(--accent) 0 14px,var(--ink) 14px 28px)}
+header .brand{font-family:var(--display);font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.04em}
+header{display:flex;flex-direction:column;gap:10px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:6px 12px;font-size:15px}
+nav button[aria-current="page"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--muted)} .small{font-size:15px}
+ul.plain,ol.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:11px 20px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tag{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:16px;color:var(--muted)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.passage{border-left:4px solid var(--accent);padding:4px 0 4px 14px}
+.q{font-size:19px;font-weight:500}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:11px 14px;display:flex;gap:12px}
+.opt b{font-family:var(--display);font-size:18px;min-width:18px}
+.opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--accent);font-weight:500}
+.opt:disabled{cursor:default;opacity:1}
+.opt.right{border-color:var(--good);box-shadow:inset 4px 0 0 var(--good)}
+.opt.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.opts.img{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.img .opt{align-items:center;padding:8px}
+@media (max-width:520px){.opts.img{grid-template-columns:1fr}}
+.opt.idk{border-style:dashed;color:var(--muted)}
+.pill{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.bar>i.good{background:var(--good)} .bar>i.warn{background:var(--warn)} .bar>i.bad{background:var(--bad)}
+.num{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink)}
+.tile:hover{border-color:var(--ink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:6px 10px;font-family:var(--display);font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.lrow{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;color:var(--ink)}
+.lrow:first-child{border-top:0}
+.ex{background:var(--paper);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.tip{border-left:4px solid var(--warn);padding:4px 0 4px 14px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--display);font-size:16px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sec{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.sec .bar{grid-column:1/-1;height:10px}
+.qbox{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.timer{font-family:var(--display);font-size:26px}
+textarea{width:100%;min-height:170px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px}
+details{border-top:1px solid var(--line);padding:10px 0}
+details summary{cursor:pointer;font-weight:500}
+details>*+*{margin-top:8px}
+svg{max-width:100%;height:auto}
+svg .s{stroke:var(--ink);fill:none;stroke-width:2}
+svg .f{fill:var(--ink)}
+svg .a{fill:var(--accent);stroke:var(--ink);stroke-width:2}
+svg text{fill:var(--ink);font:14px var(--body)}
+footer{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="stripe"></div>
+  <div class="brand">ASVAB Course</div>
+  <nav id="nav" aria-label="Sections"></nav>
+</header>
+<main id="app"><div class="card"><p>Loading the course.</p></div></main>
+<footer>Made by John W. Brown as an independent personal project. Original practice material written to match ASVAB topics and style. These are not actual test questions, and nothing here predicts an official score. Not affiliated with the Department of Defense or any branch. Score requirements change, so confirm current rules with a recruiter.</footer>
+</div>
+<script src="gen.js"></script>
+<script>
+"use strict";
+function genSet(id,count){
+  var G=window.GEN&&window.GEN[id];if(!G||!G.length||count<1)return [];
+  var order=shuffle(G.map(function(_,i){return i;})),out=[];
+  for(var k=0;k<count;k++){var gi=order[k%order.length],q=null;try{q=G[gi]();}catch(e){}if(q&&q.o&&q.o.length===4){q.id="g-"+id+"-"+gi;out.push(q);}}
+  return out;
+}
+var SUBS=[
+ {id:"ar",code:"AR",name:"Arithmetic Reasoning",about:"Word problems: percents, ratios, rates, averages, and everyday math.",catN:15,catT:55,ppN:30,ppT:36,ready:true,lessons:8,afqt:true},
+ {id:"mk",code:"MK",name:"Mathematics Knowledge",about:"Algebra, geometry, exponents, and number rules.",catN:15,catT:31,ppN:25,ppT:24,ready:true,lessons:8,afqt:true},
+ {id:"wk",code:"WK",name:"Word Knowledge",about:"Vocabulary: synonyms and words in context.",catN:15,catT:9,ppN:35,ppT:11,ready:true,lessons:6,afqt:true},
+ {id:"pc",code:"PC",name:"Paragraph Comprehension",about:"Reading short passages for details, main ideas, and inferences.",catN:10,catT:27,ppN:15,ppT:13,ready:true,lessons:6,afqt:true},
+ {id:"gs",code:"GS",name:"General Science",about:"Life science, earth and space science, chemistry, and physics.",catN:15,catT:12,ppN:25,ppT:11,ready:true,lessons:8},
+ {id:"ei",code:"EI",name:"Electronics Information",about:"Circuits, current, components, and electrical safety.",catN:15,catT:10,ppN:20,ppT:9,ready:true,lessons:7},
+ {id:"as",code:"AS",name:"Auto and Shop Information",about:"Engines and vehicle systems, tools, fasteners, and shop practice.",catN:20,catT:13,ppN:25,ppT:11,ready:true,lessons:8,catNote:"Auto 10 q / 7 min, Shop 10 q / 6 min"},
+ {id:"mc",code:"MC",name:"Mechanical Comprehension",about:"Levers, gears, pulleys, forces, and fluids.",catN:15,catT:22,ppN:25,ppT:19,ready:true,lessons:8},
+ {id:"ao",code:"AO",name:"Assembling Objects",about:"Spatial puzzles: how pieces fit and connect.",catN:15,catT:18,ppN:25,ppT:15,ready:true,lessons:4}
+];
+var NAV=[["home","Home"],["check","Starting-Point Check"],["practice-test","Practice Test"],["versions","Test Versions"],["scoring","How Scoring Works"]];
+var KEY="asvab-course-v1";
+var S={done:{},q:{},drills:[],check:null};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){for(var k in sv)S[k]=sv[k];}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function sub(id){for(var i=0;i<SUBS.length;i++)if(SUBS[i].id===id)return SUBS[i];return null;}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var app=document.getElementById("app"),navEl=document.getElementById("nav");
+var cache={},cur="home",timer=null;
+function getContent(name){
+  if(cache[name])return Promise.resolve(cache[name]);
+  return fetch("content/"+name+".json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){cache[name]=d;return d;});
+}
+function loadFail(e){app.innerHTML='<div class="card"><h2>Could not load this section</h2><p>The course content did not load ('+esc(e.message)+'). Reload the page to try again.</p></div>';}
+function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
+function go(id){cur=id;try{if(location.hash!=="#"+id)location.hash=id;}catch(e){}route();}
+function route(){
+  stopTimer();
+  var h="";
+  NAV.forEach(function(n){h+='<button data-go="'+n[0]+'"'+(cur===n[0]?' aria-current="page"':'')+'>'+n[1]+'</button>';});
+  SUBS.forEach(function(s){h+='<button data-go="'+s.id+'" title="'+esc(s.name)+'"'+(cur===s.id?' aria-current="page"':'')+'>'+s.code+'</button>';});
+  navEl.innerHTML=h;
+  if(cur==="check")viewCheck();
+  else if(cur==="practice-test")viewTest();
+  else if(cur==="versions")viewVersions();
+  else if(cur==="scoring")viewScoring();
+  else if(sub(cur))viewSub(sub(cur));
+  else{cur="home";viewHome();}
+  try{window.scrollTo(0,0);}catch(e){}
+}
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest?ev.target.closest("[data-go]"):null;
+  if(t){go(t.getAttribute("data-go"));}
+});
+window.addEventListener("hashchange",function(){var id=(location.hash||"#home").slice(1);if(id!==cur){cur=id;route();}});
+
+/* ---------- shared question rendering ---------- */
+var L=["A","B","C","D"];
+function qHTML(q,sel,reveal){
+  var h=(q.p?'<p class="passage">'+esc(q.p)+'</p>':'')+(q.g?'<div>'+q.g+'</div>':'')+'<p class="q">'+esc(q.q)+'</p><div class="opts'+(q.oh?" img":"")+'">';
+  q.o.forEach(function(o,k){
+    var c="opt";if(reveal){if(k===q.a)c+=" right";else if(k===sel)c+=" wrong";}
+    h+='<button class="'+c+'" data-k="'+k+'" aria-pressed="'+(sel===k)+'"'+(reveal?" disabled":"")+'><b>'+L[k]+'</b><span>'+(q.oh?o:esc(o))+'</span></button>';
+  });
+  h+='</div>';
+  if(reveal){
+    var ok=sel===q.a;
+    h+='<p><b class="'+(ok?"good":"bad")+'">'+(ok?"Correct.":(sel===undefined||sel===null||sel<0?"No answer.":"Not quite."))+'</b> '+esc(q.e)+'</p>';
+  }
+  return h;
+}
+function mountQ(el,q,onDone){
+  var sel;
+  function draw(){
+    el.innerHTML=qHTML(q,sel,sel!==undefined);
+    var bs=el.querySelectorAll(".opt");
+    for(var i=0;i<bs.length;i++)bs[i].onclick=function(){sel=parseInt(this.getAttribute("data-k"),10);S.q[q.id]=sel===q.a?1:0;save();draw();if(onDone)onDone(sel===q.a);};
+  }
+  draw();
+}
+
+/* ---------- home ---------- */
+function viewHome(){
+  var tiles="";
+  SUBS.forEach(function(s){
+    var prog="";
+    if(s.ready){
+      var d=0;for(var i=1;i<=s.lessons;i++)if(S.done[s.id+"-"+i])d++;
+      prog='<div class="bar"><i style="width:'+(100*d/s.lessons)+'%"></i></div><span class="small muted num">'+d+' of '+s.lessons+' lessons done</span>';
+    }
+    tiles+='<button class="tile" data-go="'+s.id+'"><div class="row"><h3>'+esc(s.name)+'</h3><span class="pill '+(s.ready?"good":"muted")+'">'+(s.ready?"Ready":"In the works")+'</span></div>'+
+      '<span class="small muted">'+esc(s.about)+'</span>'+(s.afqt?'<span class="small">Counts toward the AFQT</span>':'')+prog+'</button>';
+  });
+  app.innerHTML='<h1>Get ready for the ASVAB</h1>'+
+  '<div class="card"><p>The ASVAB is the test every branch uses to decide whether you can enlist and which jobs you qualify for. This course teaches each part of it in plain language, gives you practice with explanations, and lets you drill at real test length and timing.</p>'+
+  '<h3>How to use it</h3><ol class="plain"><li>Take the <b>Starting-Point Check</b>. It shows which areas need the most work.</li><li>Open a subtest, read a lesson, and answer its check questions.</li><li>Use <b>Practice</b> until you stop missing questions, then try a <b>Timed drill</b>.</li><li>When you feel ready, take a full <b>Practice Test</b> and see what still needs work.</li></ol>'+
+  '<div class="row" style="justify-content:flex-start"><button class="btn" data-go="check">'+(S.check&&Object.keys(S.check.ans||{}).length?"Continue the Starting-Point Check":"Take the Starting-Point Check")+'</button><button class="btn ghost" data-go="practice-test">Take a full Practice Test</button></div>'+
+  '<p class="small muted">Your progress is saved in this browser only. It will not follow you to another device.</p></div>'+
+  '<h2>Subtests</h2><div class="grid">'+tiles+'</div>'+
+  '';
+}
+
+var SRC_V='<div class="card"><h2>Sources</h2><p class="small muted">Facts on this page come from the official ASVAB program site, checked December 2026. Rules change, so confirm anything important with a recruiter.</p><ul class="plain small"><li><a href="https://www.officialasvab.com/applicants/what-to-expect/">What to expect when you take the ASVAB: question counts, time limits, PiCAT</a></li><li><a href="https://www.officialasvab.com/faqs/">Frequently asked questions: retest waits, score validity, calculators, student program</a></li><li><a href="https://www.officialasvab.com/recruiters/cat-asvab/">CAT-ASVAB: why answers cannot be changed</a></li><li><a href="https://www.officialasvab.com/?p=1398">How the computer adaptive test works, including unfinished questions</a></li></ul></div>';
+var SRC_S='<div class="card"><h2>Sources</h2><p class="small muted">Facts on this page come from the official ASVAB program site, checked December 2026. Rules change, so confirm anything important with a recruiter.</p><ul class="plain small"><li><a href="https://www.officialasvab.com/counselors-educators/scores">Understanding ASVAB scores: the AFQT and its reference group</a></li><li><a href="https://www.officialasvab.com/?p=1695">Service composite scores and how each is computed</a></li><li><a href="https://www.officialasvab.com/faqs/">Frequently asked questions</a></li></ul></div>';
+/* ---------- versions ---------- */
+function viewVersions(){
+  var rows="";
+  SUBS.forEach(function(s){rows+='<tr><td>'+esc(s.name)+'</td><td class="num">'+(s.catNote||(s.catN+' q / '+s.catT+' min'))+'</td><td class="num">'+s.ppN+' q / '+s.ppT+' min</td></tr>';});
+  app.innerHTML='<h1>Test versions</h1>'+
+  '<div class="card"><p>There are four ways to take the ASVAB. The subjects are the same in all of them. What changes is the format, the timing, and where you sit.</p></div>'+
+  '<div class="card"><h2>CAT-ASVAB (computer)</h2><p>Given at Military Entrance Processing Stations, and the version most applicants take. It is adaptive: answer correctly and the next question gets harder, miss one and the next gets easier.</p>'+
+  '<ul class="plain"><li>135 scored questions. Most people finish in about 2 hours.</li><li>Once you submit an answer, you cannot review or change it, because the next question depends on it.</li><li>Some subtests include extra tryout questions that do not count. You cannot tell which ones they are, and you get extra time for them.</li><li>If time is running short, keep answering as carefully as you can. Questions you do not reach are scored as if you had guessed at random, and filling in quick random guesses at the end also costs you.</li></ul></div>'+
+  '<div class="card"><h2>Paper-and-pencil ASVAB</h2><p>Given at smaller satellite testing sites. Everyone gets the same questions.</p>'+
+  '<ul class="plain"><li>225 questions in 149 minutes of testing time, about 3 hours in all.</li><li>You can review and change answers within the subtest you are on, but you cannot go back to an earlier subtest.</li><li>There is no penalty for a wrong answer, so never leave a question blank.</li><li>Auto and Shop are combined into one subtest.</li></ul></div>'+
+  '<div class="card"><h2>PiCAT</h2><p>An unproctored online version you can take at home with an access code from a recruiter. It has no time limits on individual subtests.</p>'+
+  '<ul class="plain"><li>The access code expires 30 days after it is issued, and once you start you have 48 hours to finish.</li><li>You can take it only once, and only if you have never taken the ASVAB.</li><li>If your scores qualify, you take a short proctored verification test of about 25 to 30 minutes to confirm them.</li><li>Take it honestly. Looking up answers leads to a verification failure and a full proctored test.</li></ul></div>'+
+  '<div class="card"><h2>Student ASVAB</h2><p>Given in high schools and colleges through the Career Exploration Program. The content is the same as the enlistment test except that it leaves out Assembling Objects, and results are reported as career exploration scores. ASVAB scores can be used for enlistment for up to two years from the test date.</p></div>'+
+  '<div class="card"><h2>Questions and time limits</h2><p class="small muted">From the official ASVAB program site. CAT figures are for scored questions without tryout questions.</p><div class="tblwrap"><table><tr><th>Subtest</th><th>CAT-ASVAB</th><th>Paper</th></tr>'+rows+'</table></div></div>'+
+  '<div class="card"><h2>Rules that apply to every version</h2><ul class="plain"><li>No calculators.</li><li>Scratch paper is provided.</li><li>If you retest, you must wait one calendar month after your first test, another calendar month before a second retest, and six calendar months before any retest after that.</li><li>Scores can be used for enlistment for up to two years.</li></ul></div>'+SRC_V;
+}
+
+/* ---------- scoring ---------- */
+function viewScoring(){
+  app.innerHTML='<h1>How scoring works</h1>'+
+  '<div class="card"><p>You get two kinds of results from the ASVAB, and they answer two different questions.</p></div>'+
+  '<div class="card"><h2>The AFQT: can you enlist?</h2><p>The Armed Forces Qualification Test score comes from four subtests only: Arithmetic Reasoning, Mathematics Knowledge, Word Knowledge, and Paragraph Comprehension. The two verbal subtests are combined into one verbal score, and that verbal score counts double.</p>'+
+  '<p>The AFQT is a percentile from 1 to 99. A 60 does not mean you got 60 percent right. It means you scored as well as or better than 60 percent of a national sample of 18 to 23 year olds who took the test in a 1997 study.</p>'+
+  '<p>Each branch sets its own minimum score and changes it as recruiting needs change. The official ASVAB site does not publish the minimums. Other sources put them in the 30s for applicants with a high school diploma and higher for those with a GED, but they do not all agree, so get the current figure from a recruiter.</p></div>'+
+  '<div class="card"><h2>Line scores: which jobs can you get?</h2><p>Every military job has its own requirement built from specific subtests. These are called line scores or composites, and each branch builds them its own way.</p>'+
+  '<ul class="plain"><li><b>Army:</b> ten composites, such as General Technical, Clerical, Combat, and Mechanical Maintenance. General Technical is the verbal score plus Arithmetic Reasoning.</li><li><b>Marine Corps:</b> four composites. Mechanical, for example, adds Arithmetic Reasoning, Mechanical Comprehension, Auto and Shop, and Electronics Information.</li><li><b>Navy:</b> fifteen composites built by adding subtest scores. One technical composite adds Arithmetic Reasoning, Electronics Information, General Science, and Mathematics Knowledge. Two of them include Assembling Objects.</li><li><b>Air Force:</b> four composites called Mechanical, Administrative, General, and Electronic.</li></ul><p>In every branch, the verbal score is a combination of Word Knowledge and Paragraph Comprehension.</p>'+
+  '<p>This is why the science, electronics, auto and shop, and mechanical subtests matter even though they do not count toward the AFQT. A higher score there opens more jobs.</p></div>'+
+  '<div class="card"><h2>What this means for studying</h2><ul class="plain"><li>Start with the four AFQT subtests. Nothing else matters if you cannot enlist.</li><li>Arithmetic Reasoning and Mathematics Knowledge pull double duty. They count toward the AFQT and show up in most technical line scores.</li><li>If you have a job in mind, ask a recruiter which subtests its line score uses and put extra time there.</li><li>Aim well above the minimum. Minimums get you in the door. Higher scores get you choices.</li></ul></div>'+SRC_S;
+}
+
+/* ---------- subtest ---------- */
+var subState={};
+function viewSub(s){
+  if(!s.ready){
+    app.innerHTML='<h1>'+esc(s.name)+'</h1><div class="card"><span class="pill muted" style="align-self:flex-start">In the works</span><p>'+esc(s.about)+'</p>'+
+    '<p>This module is being written. When it is ready it will have lessons, practice questions with explanations, and timed drills, the same as Arithmetic Reasoning.</p>'+
+    '<p class="small muted num">On the test: '+(s.catNote||(s.catN+' questions in '+s.catT+' minutes'))+' on the computer version, '+s.ppN+' questions in '+s.ppT+' minutes on paper.</p>'+
+    '<div class="row"><button class="btn" data-go="ar">Go to Arithmetic Reasoning</button></div></div>';
+    return;
+  }
+  app.innerHTML='<div class="card"><p>Loading '+esc(s.name)+'.</p></div>';
+  getContent(s.id).then(function(c){
+    if(cur!==s.id)return;
+    if(!subState[s.id])subState[s.id]={tab:"lessons",lesson:null};
+    drawSub(s,c);
+  }).catch(loadFail);
+}
+function drawSub(s,c){
+  stopTimer();
+  var st=subState[s.id];
+  var h='<h1>'+esc(s.name)+'</h1><p class="muted num">'+esc(s.about)+' On the test: '+s.catN+' questions in '+s.catT+' minutes on computer, '+s.ppN+' in '+s.ppT+' on paper.</p>'+
+  '<div class="tabs" role="tablist">'+["lessons","practice","timed"].map(function(t){return '<button role="tab" data-tab="'+t+'" aria-selected="'+(st.tab===t)+'">'+({lessons:"Lessons",practice:"Practice",timed:"Timed drill"})[t]+'</button>';}).join("")+'</div><div id="pane"></div>';
+  app.innerHTML=h;
+  var tb=app.querySelectorAll("[data-tab]");
+  for(var i=0;i<tb.length;i++)tb[i].onclick=function(){st.tab=this.getAttribute("data-tab");st.lesson=null;drawSub(s,c);};
+  var pane=document.getElementById("pane");
+  if(st.tab==="lessons"){if(st.lesson)drawLesson(s,c,pane);else drawLessonList(s,c,pane);}
+  else if(st.tab==="practice")drawPractice(s,c,pane);
+  else drawTimedStart(s,c,pane);
+}
+function drawLessonList(s,c,pane){
+  var h='<div class="card">';
+  c.lessons.forEach(function(l){
+    var qs=c.questions.filter(function(q){return q.l===l.n;}),r=qs.filter(function(q){return S.q[q.id]===1;}).length;
+    h+='<button class="lrow" data-l="'+l.n+'"><span><b class="num">'+l.n+'.</b> '+esc(l.title)+'</span><span class="row">'+(qs.length?'<span class="small muted num">'+r+'/'+qs.length+' right</span>':'')+''+(S.done[s.id+"-"+l.n]?'<span class="pill good">Done</span>':'')+'</span></button>';
+  });
+  pane.innerHTML=h+'</div>';
+  var bs=pane.querySelectorAll("[data-l]");
+  for(var i=0;i<bs.length;i++)bs[i].onclick=function(){subState[s.id].lesson=parseInt(this.getAttribute("data-l"),10);drawSub(s,c);try{window.scrollTo(0,0);}catch(e){}};
+}
+function drawLesson(s,c,pane){
+  var st=subState[s.id],l=c.lessons.filter(function(x){return x.n===st.lesson;})[0];
+  var h='<div class="card"><div class="row"><span class="tag">Lesson '+l.n+' of '+c.lessons.length+'</span><button class="btn ghost" id="lback">All lessons</button></div><h2>'+esc(l.title)+'</h2>';
+  l.blocks.forEach(function(b){
+    if(b.t==="p")h+='<p>'+esc(b.x)+'</p>';
+    else if(b.t==="h")h+='<h3>'+esc(b.x)+'</h3>';
+    else if(b.t==="ul")h+='<ul class="plain">'+b.x.map(function(i){return '<li>'+esc(i)+'</li>';}).join("")+'</ul>';
+    else if(b.t==="g")h+='<div class="grid">'+b.x.map(function(i){return '<div class="ex">'+i.s+'<span class="small">'+esc(i.c)+'</span></div>';}).join("")+'</div>';
+    else if(b.t==="tip")h+='<p class="tip">'+esc(b.x)+'</p>';
+    else if(b.t==="ex")h+='<div class="ex"><span class="tag">Worked example</span><p><b>'+esc(b.q)+'</b></p><ol class="plain">'+b.steps.map(function(i){return '<li>'+esc(i)+'</li>';}).join("")+'</ol><p>Answer: <b>'+esc(b.a)+'</b></p></div>';
+  });
+  h+='</div><div class="card"><h2>Check yourself</h2><p class="muted">Answer each one before you look at the explanation. More questions are in the Practice tab.</p><div id="lq"></div>'+
+     '<div class="row"><button class="btn" id="ldone">'+(S.done[s.id+"-"+l.n]?"Lesson done":"Mark lesson done")+'</button>'+(l.n<c.lessons.length?'<button class="btn ghost" id="lnext">Next lesson</button>':'')+'</div></div>';
+  pane.innerHTML=h;
+  var lq=document.getElementById("lq");
+  var lqs=c.questions.filter(function(q){return q.l===l.n;}).slice(0,6);
+  if(lqs.length<4){var G0=(window.GEN&&window.GEN[s.id])||[],tries=0;while(lqs.length<4&&tries<60&&G0.length){tries++;var gq=genSet(s.id,1)[0];if(gq&&gq.l===l.n)lqs.push(gq);}}
+  if(!lqs.length)lq.innerHTML='<p class="muted">This lesson has no questions of its own. Use the Practice tab.</p>';
+  lqs.forEach(function(q){var d=document.createElement("div");d.className="qbox";lq.appendChild(d);mountQ(d,q);});
+  document.getElementById("lback").onclick=function(){st.lesson=null;drawSub(s,c);};
+  document.getElementById("ldone").onclick=function(){S.done[s.id+"-"+l.n]=true;save();this.textContent="Lesson done";};
+  var nx=document.getElementById("lnext");
+  if(nx)nx.onclick=function(){S.done[s.id+"-"+l.n]=true;save();st.lesson=l.n+1;drawSub(s,c);try{window.scrollTo(0,0);}catch(e){}};
+}
+function drawPractice(s,c,pane){
+  var rank=function(q){var v=S.q[q.id];return v===0?0:(v===undefined?1:2);};
+  var bank=shuffle(c.questions).sort(function(a,b){return rank(a)-rank(b);});
+  var fresh=genSet(s.id,c.questions.length?(window.GEN&&window.GEN[s.id]||[]).length:12),queue=[];
+  bank.forEach(function(q,k){queue.push(q);if(k%3===2&&fresh.length)queue.push(fresh.shift());});
+  queue=queue.concat(fresh);
+  var hasGen=!!(window.GEN&&window.GEN[s.id]);
+  var i=0,right=0,done=0;
+  function draw(){
+    var mastered=c.questions.filter(function(q){return S.q[q.id]===1;}).length;
+    if(i>=queue.length){pane.innerHTML='<div class="card"><h2>That is the whole set</h2><p class="num">You got '+right+' of '+done+' this round.'+(c.questions.length?' '+mastered+' of '+c.questions.length+' bank questions are marked right overall.':' Every round is a new set.')+'</p><div class="row"><button class="btn" id="again">Go again</button></div></div>';document.getElementById("again").onclick=function(){drawPractice(s,c,pane);};return;}
+    var q=queue[i],l=c.lessons.filter(function(x){return x.n===q.l;})[0];
+    pane.innerHTML='<div class="card"><div class="row"><span class="tag">'+esc(l.title)+'</span><span class="tag num">'+right+' right of '+done+'</span></div><p class="small muted">Questions you missed before come up first. No timer here.'+(hasGen?" Some questions are built fresh every round.":"")+'</p><div id="pq" style="display:flex;flex-direction:column;gap:12px"></div><div class="row"><span></span><button class="btn" id="pn" disabled>Next question</button></div></div>';
+    mountQ(document.getElementById("pq"),q,function(ok){done++;if(ok)right++;document.getElementById("pn").disabled=false;app.querySelector(".tag.num").textContent=right+" right of "+done;});
+    document.getElementById("pn").onclick=function(){i++;draw();};
+  }
+  draw();
+}
+function fmt(sec){sec=Math.max(0,sec);var m=Math.floor(sec/60),x=sec%60;return m+":"+(x<10?"0":"")+x;}
+function drawTimedStart(s,c,pane){
+  var past=S.drills.filter(function(d){return d.sub===s.id;}).slice(-5).reverse();
+  var h='<div class="card"><h2>Timed drill</h2><p>Same number of questions and the same clock as the real subtest. You see results and explanations at the end.'+(window.GEN&&window.GEN[s.id]?" Many of the questions are built fresh each time, so no two drills are the same.":"")+'</p>'+
+  '<div class="grid"><div class="ex"><h3>Computer length</h3><p class="num">'+s.catN+' questions, '+s.catT+' minutes</p><p class="small muted">Like the real computer test, you must answer to move on and you cannot go back. The real test also adapts its difficulty to you, which this drill does not.</p><button class="btn" data-mode="cat">Start</button></div>'+
+  '<div class="ex"><h3>Paper length</h3><p class="num">'+((window.GEN&&window.GEN[s.id])?s.ppN:Math.min(s.ppN,c.questions.length))+' questions, '+s.ppT+' minutes</p><p class="small muted">You can skip, go back, and change answers until time runs out.</p><button class="btn" data-mode="pp">Start</button></div></div>';
+  if(past.length){h+='<h3>Recent drills</h3><div class="tblwrap"><table><tr><th>Date</th><th>Type</th><th>Score</th><th>Time used</th></tr>'+past.map(function(d){return '<tr><td>'+esc(d.date)+'</td><td>'+(d.mode==="cat"?"Computer":"Paper")+'</td><td class="num">'+d.right+' / '+d.total+'</td><td class="num">'+fmt(d.used)+'</td></tr>';}).join("")+'</table></div>';}
+  pane.innerHTML=h+'</div>';
+  var bs=pane.querySelectorAll("[data-mode]");
+  for(var i=0;i<bs.length;i++)bs[i].onclick=function(){runTimed(s,c,pane,this.getAttribute("data-mode"));};
+}
+function runTimed(s,c,pane,mode){
+  var hasG=!!(window.GEN&&window.GEN[s.id]),want=mode==="cat"?s.catN:s.ppN,n=hasG?want:Math.min(want,c.questions.length),total=(mode==="cat"?s.catT:s.ppT)*60;
+  var fresh=genSet(s.id,c.questions.length?Math.ceil(n/2):n);
+  var qs=shuffle(shuffle(c.questions).slice(0,n-fresh.length).concat(fresh)),ans=[],i=0,start=Date.now();
+  function left(){return total-Math.floor((Date.now()-start)/1000);}
+  function finish(){
+    stopTimer();
+    var used=Math.min(total,Math.floor((Date.now()-start)/1000)),right=0,miss={};
+    qs.forEach(function(q,k){var ok=ans[k]===q.a;S.q[q.id]=ok?1:0;if(ok)right++;else{var l=c.lessons.filter(function(x){return x.n===q.l;})[0];miss[l.title]=(miss[l.title]||0)+1;}});
+    S.drills.push({sub:s.id,mode:mode,right:right,total:n,used:used,date:new Date().toLocaleDateString()});save();
+    var mk=Object.keys(miss);
+    var h='<div class="card"><h2>Drill results</h2><p class="num">You got <b>'+right+' of '+n+'</b> in '+fmt(used)+' of '+fmt(total)+'.</p>'+
+      (mk.length?'<h3>Lessons to revisit</h3><ul class="plain">'+mk.map(function(t){return '<li>'+esc(t)+' <span class="muted num">('+miss[t]+' missed)</span></li>';}).join("")+'</ul>':'<p>Nothing missed.</p>')+
+      '<div class="row"><button class="btn" id="tagain">Another drill</button></div></div><div class="card"><h2>Review</h2>';
+    qs.forEach(function(q,k){h+='<div class="qbox">'+qHTML(q,ans[k],true)+'</div>';});
+    pane.innerHTML=h+'</div>';
+    document.getElementById("tagain").onclick=function(){drawTimedStart(s,c,pane);};
+    try{window.scrollTo(0,0);}catch(e){}
+  }
+  function draw(){
+    var q=qs[i],last=i===n-1;
+    pane.innerHTML='<div class="card"><div class="row"><span class="tag num">Question '+(i+1)+' of '+n+'</span><span class="timer num" id="clock">'+fmt(left())+'</span></div><div class="bar"><i style="width:'+(100*i/n)+'%"></i></div>'+
+      '<div id="tq" style="display:flex;flex-direction:column;gap:12px">'+qHTML(q,ans[i],false)+'</div>'+
+      '<div class="row">'+(mode==="pp"?'<button class="btn ghost" id="tb"'+(i===0?" disabled":"")+'>Back</button>':'<span></span>')+
+      '<button class="btn" id="tn"'+(mode==="cat"&&ans[i]===undefined?" disabled":"")+'>'+(last?"Finish":"Next")+'</button></div></div>';
+    var bs=pane.querySelectorAll(".opt");
+    for(var b=0;b<bs.length;b++)bs[b].onclick=function(){ans[i]=parseInt(this.getAttribute("data-k"),10);draw();};
+    var tb=document.getElementById("tb");
+    if(tb)tb.onclick=function(){if(i>0){i--;draw();}};
+    document.getElementById("tn").onclick=function(){if(last)finish();else{i++;draw();}};
+  }
+  timer=setInterval(function(){var el=document.getElementById("clock");if(left()<=0){finish();}else if(el){el.textContent=fmt(left());}},1000);
+  draw();
+}
+
+/* ---------- full-length practice test ---------- */
+var ORDER=["gs","ar","wk","pc","mk","ei","as","mc","ao"];
+function pickQs(s,c,want){
+  var hasG=!!(window.GEN&&window.GEN[s.id]),n=hasG?want:Math.min(want,c.questions.length);
+  var fresh=genSet(s.id,c.questions.length?Math.ceil(n/2):n);
+  return shuffle(shuffle(c.questions).slice(0,n-fresh.length).concat(fresh));
+}
+function band(p){return p>=0.8?["Strong","good"]:p>=0.6?["Solid","good"]:p>=0.4?["Building","warn"]:["Needs work","bad"];}
+function viewTest(){
+  var past=(S.tests||[]).slice(-6).reverse(),nc=0,tc=0,np=0,tp=0;
+  SUBS.forEach(function(s){nc+=s.catN;tc+=s.catT;np+=s.ppN;tp+=s.ppT;});
+  var h='<h1>Practice test</h1><div class="card"><p>A full practice test runs all nine subtests in the same order as the real ASVAB, each with its own clock. The questions are drawn fresh every time, so you can take it as often as you like.</p>'+
+  '<ul class="plain"><li>Set aside the whole time and work somewhere quiet. No calculator. Scratch paper is fine.</li><li>The clock stops between subtests, so you can take a short break there.</li><li>When time runs out on a subtest, it ends and the next one is offered.</li><li>Leaving this page ends the test without saving it.</li></ul>'+
+  '<div class="grid"><div class="ex"><h3>Computer length</h3><p class="num">'+nc+' questions, up to '+tc+' minutes</p><p class="small muted">You must answer each question to move on, and you cannot go back. The real computer test also adapts its difficulty to you, which this one does not.</p><button class="btn" data-tm="cat">Start</button></div>'+
+  '<div class="ex"><h3>Paper length</h3><p class="num">'+np+' questions, '+tp+' minutes</p><p class="small muted">Within each subtest you can skip, go back, and change answers until time runs out.</p><button class="btn" data-tm="pp">Start</button></div></div></div>';
+  if(past.length){
+    h+='<div class="card"><h2>Your past tests</h2><div class="tblwrap"><table><tr><th>Date</th><th>Type</th><th>All subtests</th><th>AFQT subtests</th></tr>'+past.map(function(t){return '<tr><td>'+esc(t.date)+'</td><td>'+(t.mode==="cat"?"Computer":"Paper")+'</td><td class="num">'+t.right+' / '+t.total+'</td><td class="num">'+t.aRight+' / '+t.aTotal+'</td></tr>';}).join("")+'</table></div></div>';
+  }
+  app.innerHTML=h;
+  var bs=app.querySelectorAll("[data-tm]");
+  for(var i=0;i<bs.length;i++)bs[i].onclick=function(){runTest(this.getAttribute("data-tm"));};
+}
+function runTest(mode){
+  app.innerHTML='<div class="card"><p>Building your test.</p></div>';
+  Promise.all(ORDER.map(getContent)).then(function(cs){
+    if(cur!=="practice-test")return;
+    var secs=ORDER.map(function(id,k){var s=sub(id);return {s:s,c:cs[k],qs:pickQs(s,cs[k],mode==="cat"?s.catN:s.ppN),total:(mode==="cat"?s.catT:s.ppT)*60,ans:[],used:0};});
+    var k=0;
+    function between(){
+      stopTimer();var x=secs[k];
+      app.innerHTML='<div class="row"><span class="tag">Practice test</span><span class="tag num">Subtest '+(k+1)+' of '+secs.length+'</span></div><div class="bar"><i style="width:'+(100*k/secs.length)+'%"></i></div>'+
+        '<div class="card"><h2>'+esc(x.s.name)+'</h2><p class="num">'+x.qs.length+' questions in '+(x.total/60)+' minutes.</p><p class="muted">'+esc(x.s.about)+'</p><p class="small muted">The clock starts when you press Start.</p><div class="row"><span></span><button class="btn" id="ts">Start</button></div></div>';
+      document.getElementById("ts").onclick=section;
+      try{window.scrollTo(0,0);}catch(e){}
+    }
+    function section(){
+      var x=secs[k],n=x.qs.length,i=0,start=Date.now();
+      function left(){return x.total-Math.floor((Date.now()-start)/1000);}
+      function done(){stopTimer();x.used=Math.min(x.total,Math.floor((Date.now()-start)/1000));k++;if(k<secs.length)between();else results();}
+      function draw(){
+        var q=x.qs[i],last=i===n-1;
+        app.innerHTML='<div class="row"><span class="tag">'+esc(x.s.name)+'</span><span class="tag num">Subtest '+(k+1)+' of '+secs.length+'</span></div>'+
+          '<div class="card"><div class="row"><span class="tag num">Question '+(i+1)+' of '+n+'</span><span class="timer num" id="clock">'+fmt(left())+'</span></div><div class="bar"><i style="width:'+(100*i/n)+'%"></i></div>'+
+          '<div id="tq" style="display:flex;flex-direction:column;gap:12px">'+qHTML(q,x.ans[i],false)+'</div>'+
+          '<div class="row">'+(mode==="pp"?'<button class="btn ghost" id="tb"'+(i===0?" disabled":"")+'>Back</button>':'<span></span>')+
+          '<button class="btn" id="tn"'+(mode==="cat"&&x.ans[i]===undefined?" disabled":"")+'>'+(last?"Finish subtest":"Next")+'</button></div></div>';
+        var bs=app.querySelectorAll("#tq .opt");
+        for(var b=0;b<bs.length;b++)bs[b].onclick=function(){x.ans[i]=parseInt(this.getAttribute("data-k"),10);draw();};
+        var tb=document.getElementById("tb");
+        if(tb)tb.onclick=function(){if(i>0){i--;draw();}};
+        document.getElementById("tn").onclick=function(){if(last)done();else{i++;draw();}};
+      }
+      stopTimer();
+      timer=setInterval(function(){var el=document.getElementById("clock");if(left()<=0)done();else if(el)el.textContent=fmt(left());},1000);
+      draw();
+    }
+    function results(){
+      stopTimer();
+      var right=0,total=0,aR=0,aT=0,rows="",rev="",used=0;
+      secs.forEach(function(x){
+        var r=0;x.qs.forEach(function(q,j){var ok=x.ans[j]===q.a;if(ok)r++;S.q[q.id]=ok?1:0;});
+        x.right=r;right+=r;total+=x.qs.length;used+=x.used;
+        if(x.s.afqt){aR+=r;aT+=x.qs.length;}
+        var p=r/x.qs.length,b=band(p);
+        rows+='<div class="sec"><div><h3>'+esc(x.s.name)+'</h3><p class="small muted num">'+(x.s.afqt?"Counts toward the AFQT. ":"")+'Time used: '+fmt(x.used)+' of '+fmt(x.total)+'</p></div>'+
+          '<div class="row"><span class="num">'+r+' / '+x.qs.length+'</span><span class="pill '+b[1]+'">'+b[0]+'</span><button class="btn ghost small" data-go="'+x.s.id+'">Study</button></div>'+
+          '<div class="bar"><i class="'+b[1]+'" style="width:'+Math.max(3,100*p)+'%"></i></div></div>';
+        rev+='<details><summary>'+esc(x.s.name)+' <span class="muted num">('+r+' of '+x.qs.length+')</span></summary>'+x.qs.map(function(q,j){return '<div class="qbox">'+qHTML(q,x.ans[j],true)+'</div>';}).join("")+'</details>';
+      });
+      if(!S.tests)S.tests=[];
+      S.tests.push({date:new Date().toLocaleDateString(),mode:mode,right:right,total:total,aRight:aR,aTotal:aT});save();
+      var ab=band(aR/aT);
+      app.innerHTML='<h1>Practice test results</h1>'+
+        '<div class="card"><p class="num">You answered <b>'+right+' of '+total+'</b> correctly in '+fmt(used)+' of testing time.</p>'+
+        '<div class="sec" style="border:0"><div><h3>AFQT subtests</h3><p class="small muted">Arithmetic Reasoning, Mathematics Knowledge, Word Knowledge, and Paragraph Comprehension together.</p></div><div class="row"><span class="num">'+aR+' / '+aT+'</span><span class="pill '+ab[1]+'">'+ab[0]+'</span></div><div class="bar"><i class="'+ab[1]+'" style="width:'+Math.max(3,100*aR/aT)+'%"></i></div></div>'+
+        '<p class="small muted">These are counts of correct answers, not ASVAB scores. A real AFQT score is a percentile worked out by the military from a scoring method this course cannot reproduce. Use these numbers to see where you are strong and where to study, and to watch yourself improve from one practice test to the next.</p></div>'+
+        '<div class="card"><h2>By subtest</h2>'+rows+'</div>'+
+        '<div class="card"><h2>Review your answers</h2>'+rev+'</div>'+
+        '<div class="row"><button class="btn" data-go="practice-test">Back to practice tests</button></div>';
+      try{window.scrollTo(0,0);}catch(e){}
+    }
+    between();
+  }).catch(loadFail);
+}
+
+/* ---------- starting-point check ---------- */
+function viewCheck(){
+  app.innerHTML='<div class="card"><p>Loading the check.</p></div>';
+  getContent("check").then(function(c){if(cur!=="check")return;if(!S.check)S.check={view:"intro",i:0,ans:{}};drawCheck(c);}).catch(loadFail);
+}
+function drawCheck(c){
+  var st=S.check,Q=c.questions;
+  function secOf(id){return c.sections.filter(function(x){return x.id===id;})[0];}
+  if(st.view==="quiz"){
+    var q=Q[st.i],sec=secOf(q.s),curA=st.ans[st.i],first=st.i===0||Q[st.i-1].s!==q.s;
+    var h='<div class="row"><span class="tag">'+esc(sec.name)+'</span><span class="tag num">'+(st.i+1)+' of '+Q.length+'</span></div><div class="bar"><i style="width:'+(100*st.i/Q.length)+'%"></i></div><div class="card">'+
+      (first?'<p class="small muted">'+esc(sec.note)+'</p>':'')+qHTML(q,curA,false)+
+      '<div class="opts"><button class="opt idk" data-k="-1" aria-pressed="'+(curA===-1)+'"><span>I don\'t know this yet</span></button></div>'+
+      '<div class="row"><button class="btn ghost" id="cb"'+(st.i===0?" disabled":"")+'>Back</button><button class="btn" id="cn"'+(curA===undefined?" disabled":"")+'>'+(st.i===Q.length-1?"See my results":"Next")+'</button></div></div>';
+    app.innerHTML=h;
+    var bs=app.querySelectorAll(".opt");
+    for(var b=0;b<bs.length;b++)bs[b].onclick=function(){st.ans[st.i]=parseInt(this.getAttribute("data-k"),10);save();drawCheck(c);};
+    document.getElementById("cb").onclick=function(){if(st.i>0){st.i--;save();drawCheck(c);}};
+    document.getElementById("cn").onclick=function(){if(st.i===Q.length-1)st.view="results";else st.i++;save();drawCheck(c);try{window.scrollTo(0,0);}catch(e){}};
+    return;
+  }
+  if(st.view==="results"){
+    var sc={},tot=0,right=0,lines=[],rows="";
+    c.sections.forEach(function(x){sc[x.id]={right:0,total:0,idk:0,miss:[]};});
+    Q.forEach(function(q,i){var r=sc[q.s],a=st.ans[i];r.total++;if(a===q.a)r.right++;else{if(a===-1||a===undefined)r.idk++;if(r.miss.indexOf(q.t)<0)r.miss.push(q.t);}});
+    c.sections.forEach(function(x){
+      var r=sc[x.id],p=r.right/r.total,b=p>=0.8?["Solid","good"]:p>=0.5?["Building","warn"]:["Start here","bad"];
+      tot+=r.total;right+=r.right;
+      rows+='<div class="sec"><div><h3>'+esc(x.name)+'</h3><p class="small muted">'+(r.miss.length?'To work on: '+esc(r.miss.join(", ")):'Nothing missed.')+'</p></div>'+
+        '<div class="row"><span class="num">'+r.right+' / '+r.total+'</span><span class="pill '+b[1]+'">'+b[0]+'</span><button class="btn ghost small" data-go="'+x.id.toLowerCase()+'">Open</button></div>'+
+        '<div class="bar"><i class="'+b[1]+'" style="width:'+Math.max(3,100*p)+'%"></i></div></div>';
+      lines.push(x.id+" "+r.right+"/"+r.total+" ("+b[0]+")"+(r.idk?", "+r.idk+" marked don't know":"")+(r.miss.length?". Missed: "+r.miss.join(", "):""));
+    });
+    var h='<h1>Your starting point</h1><div class="card"><p>You got <b class="num">'+right+' of '+tot+'</b>. The total matters less than the pattern below. Areas marked <b>Start here</b> are where study time pays off most.</p>'+
+      '<p class="small muted">Arithmetic Reasoning, Mathematics Knowledge, Word Knowledge, and Paragraph Comprehension decide whether you can enlist. The other areas decide which jobs open up.</p></div>'+
+      '<div class="card"><h2>By area</h2>'+rows+'</div>'+
+      '<div class="card"><h2>Share your results</h2><p>Copy this summary if someone is helping you study.</p><textarea id="sum" readonly>'+esc("ASVAB Starting-Point Check results\nTotal: "+right+"/"+tot+"\n"+lines.join("\n"))+'</textarea><div class="row"><button class="btn" id="copy">Copy results</button><span class="small muted" id="copied"></span></div></div>'+
+      '<div class="card"><h2>Review every question</h2>';
+    Q.forEach(function(q,i){var a=st.ans[i],ok=a===q.a;h+='<details><summary><span class="'+(ok?"good":"bad")+'">'+(ok?"Correct":(a===-1?"Did not know":"Missed"))+'</span> · '+q.s+' · '+esc(q.q)+'</summary><div class="qbox" style="border:0;padding:0">'+qHTML(q,a,true)+'</div></details>';});
+    h+='</div><div class="row"><button class="btn ghost" id="again">Take it again</button></div>';
+    app.innerHTML=h;
+    document.getElementById("copy").onclick=function(){
+      var t=document.getElementById("sum"),m=document.getElementById("copied");t.focus();t.select();
+      try{navigator.clipboard.writeText(t.value).then(function(){m.textContent="Copied.";},function(){m.textContent="Select the text above and copy it.";});}catch(e){m.textContent="Select the text above and copy it.";}
+    };
+    document.getElementById("again").onclick=function(){S.check={view:"intro",i:0,ans:{}};save();drawCheck(c);};
+    return;
+  }
+  var n=Object.keys(st.ans).length;
+  app.innerHTML='<h1>Starting-Point Check</h1><div class="card"><p>This is not a pass or fail test. It is '+Q.length+' questions that show which parts of the ASVAB you already have a handle on and which parts need the most work.</p>'+
+    '<ul class="plain"><li>It covers eight areas. Assembling Objects (the shape puzzles) is not included.</li><li>There is no timer. Plan on 40 to 50 minutes.</li><li>No calculator, because the real test does not allow one. Scratch paper is fine.</li><li>If you have no idea, choose <b>I don\'t know this yet</b>. A lucky guess hides what you need to learn.</li><li>Your progress is saved in this browser, so you can stop and come back.</li></ul>'+
+    '<div class="row"><button class="btn" id="cgo">'+(n?"Continue where I left off":"Start")+'</button>'+(n?'<button class="btn ghost" id="creset">Start over</button>':'')+'</div></div>';
+  document.getElementById("cgo").onclick=function(){st.view="quiz";save();drawCheck(c);};
+  var r=document.getElementById("creset");
+  if(r)r.onclick=function(){S.check={view:"quiz",i:0,ans:{}};save();drawCheck(c);};
+}
+
+cur=(location.hash||"#home").slice(1)||"home";
+route();
+</script>
+</body>
+</html>
