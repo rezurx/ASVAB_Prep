@@ -76,6 +76,6 @@ Question counts, time limits, and testing rules come from the official ASVAB pro
 
 ## License
 
-Free to use, share, and adapt under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit John W. Brown and link back here, and release anything you build from it under the same license. See [LICENSE.md](LICENSE.md).
+Free to use, share, and adapt for non-commercial purposes under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Credit John W. Brown and link back here, do not sell it or use it commercially, and release anything you build from it under the same license. See [LICENSE.md](LICENSE.md).
 
 If you improve it, please open an issue or a pull request and say what you changed. That is a request, not a condition, but it is how the improvement gets back to everyone.
