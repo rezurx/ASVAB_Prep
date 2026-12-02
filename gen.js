@@ -219,7 +219,7 @@ function(){var R=ri(2,15),I=ri(2,9),V=I*R;
 function(){var R=ri(2,15),I=ri(2,10),V=I*R;
   return N(2,An(V)+" "+V+"-volt source drives "+I+" amperes through a circuit. What is the circuit's resistance?",R,[V-I,V+I,V*I,I],"Resistance = voltage / current = "+V+" / "+I+" = "+R+".",ohms);},
 function(){var V=pick([12,24,120,240]),I=ri(2,15),P=V*I;
-  return N(2,"A device draws "+I+" amperes from "+an(V)+" "+V+"-volt supply. How much power does it use?",P,[int(V/I),V+I,V-I,P*2],"Power = voltage x current = "+V+" x "+I+" = "+num(P)+".",watts);},
+  return N(2,"A heater, which is a purely resistive load, draws "+I+" amperes from "+an(V)+" "+V+"-volt supply. How much power does it use?",P,[int(V/I),V+I,V-I,P*2],"Power = voltage x current = "+V+" x "+I+" = "+num(P)+".",watts);},
 function(){var a=ri(1,12)*5,b=ri(1,12)*5,c=ri(1,12)*5,s=a+b+c;
   return N(3,"Resistors of "+a+", "+b+", and "+c+" ohms are connected in series. What is the total resistance?",s,[Math.max(a,b,c),s-Math.min(a,b,c),int(s/3),s+Math.min(a,b,c)],"In series, resistances add: "+a+" + "+b+" + "+c+" = "+s+".",ohms);},
 function(){var p=pick([[6,12],[6,3],[10,10],[12,12],[20,5],[30,15],[12,4],[24,8],[20,20],[30,6],[40,10],[15,10]]),a=p[0],b=p[1],v=a*b/(a+b);
@@ -239,15 +239,35 @@ lever:function(d1,d2,l1,l2){var x0=40,x1=320,fx=Math.round(x0+280*d1/(d1+d2)),y=
     '<line class="s" x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke-width="6"/><polygon class="a" points="'+fx+','+(y+4)+' '+(fx-15)+','+(y+34)+' '+(fx+15)+','+(y+34)+'"/>'+
     '<rect class="f" x="'+(x0-4)+'" y="'+(y-30)+'" width="34" height="26"/>'+tx(x0-6,y-38,l1)+arrow(x1-6,y-50,y-6)+tx(x1-14,y-56,l2,"end")+
     tx(Math.round((x0+fx)/2),y+58,d1+" ft","middle")+tx(Math.round((fx+x1)/2),y+58,d2+" ft","middle"));},
-gears:function(list){var rs=list.map(function(g){return Math.max(20,Math.min(56,10+g[1]*1.15));}),mr=Math.max.apply(null,rs),x=14,b="",cy=mr+12;
-  list.forEach(function(g,i){var r=rs[i];x+=r;b+='<circle class="s" cx="'+Math.round(x)+'" cy="'+cy+'" r="'+Math.round(r)+'" stroke-dasharray="5 4"/><circle class="f" cx="'+Math.round(x)+'" cy="'+cy+'" r="4"/>'+tx(Math.round(x),cy+mr+22,g[0]+": "+g[1],"middle");x+=r;});
-  return svg(Math.round(x+14),Math.round(2*mr+46),"Meshed gears in a row: "+list.map(function(g){return "gear "+g[0]+" with "+g[1]+" teeth";}).join(", ")+".",b);},
-pulley:function(n,load){var b='<line class="s" x1="30" y1="12" x2="190" y2="12" stroke-width="6"/><line class="s" x1="109" y1="12" x2="109" y2="28"/><rect class="a" x="78" y="28" width="62" height="24" rx="6"/>';
-  if(n===1){b+='<line class="s" x1="92" y1="52" x2="92" y2="140"/>';}
-  else{b+='<rect class="a" x="76" y="112" width="48" height="22" rx="6"/><line class="s" x1="100" y1="134" x2="100" y2="140"/>';
-    for(var i=0;i<n;i++){var xx=Math.round(84+32*i/(n-1));b+='<line class="s" x1="'+xx+'" y1="52" x2="'+xx+'" y2="112"/>';}}
-  b+='<rect class="f" x="'+(n===1?76:84)+'" y="140" width="32" height="26"/>'+tx(n===1?92:100,186,load,"middle")+arrow(132,52,150)+tx(142,146,"pull");
-  return svg(220,196,"A pulley system hung from a beam with "+n+" rope segment"+(n===1?"":"s")+" supporting a load of "+load+", and a rope pulled downward.",b);},
+gears:function(list){var mx=Math.max.apply(null,list.map(function(g){return g[1];})),k=Math.min(56/mx,2.4),rs=list.map(function(g){return Math.max(12,g[1]*k);}),mr=Math.max.apply(null,rs),x=14,b="",cy=mr+12,lx=[];
+  list.forEach(function(g,i){var r=rs[i];x+=r;b+='<circle class="s" cx="'+Math.round(x)+'" cy="'+cy+'" r="'+Math.round(r)+'" stroke-dasharray="5 4"/><circle class="f" cx="'+Math.round(x)+'" cy="'+cy+'" r="4"/>';lx.push(x);x+=r;});
+  for(var i=1;i<lx.length;i++)if(lx[i]-lx[i-1]<46)lx[i]=lx[i-1]+46;
+  list.forEach(function(g,i){b+=tx(Math.round(lx[i]),cy+mr+22,g[0]+": "+g[1],"middle");});
+  var w=Math.max(x,lx[lx.length-1]+28);
+  return svg(Math.round(w+14),Math.round(2*mr+46),"Meshed gears in a row, drawn to scale: "+list.map(function(g){return "gear "+g[0]+" with "+g[1]+" teeth";}).join(", ")+".",b);},
+pulley:function(n,load){
+  /* One continuous rope. n = rope segments holding up the load. Sheaves sit between strands k and k+1;
+     the sheave is fixed to the beam when (n-k) is even and rides on the load block otherwise. */
+  var R=12,sp=2*R,x0=40,beamY=14,fy=50,my=124,blockY=my+R+8,loadTop=blockY+16,b="",strand=[],k;
+  for(k=1;k<=n+1;k++)strand.push(x0+(k-1)*sp);
+  var right=strand[n],moving=[],fixed=[];
+  for(k=1;k<=n;k++){var cx=(strand[k-1]+strand[k])/2;if((n-k)%2===0)fixed.push(cx);else moving.push(cx);}
+  var odd=n%2===1,lx=strand[0]-14,rx=right+14,loadX=n===1?strand[0]:(strand[0]+strand[n-1])/2;
+  b+='<line class="s" x1="'+lx+'" y1="'+beamY+'" x2="'+(rx+30)+'" y2="'+beamY+'" stroke-width="6"/>';
+  fixed.forEach(function(cx){b+='<line class="s" x1="'+cx+'" y1="'+beamY+'" x2="'+cx+'" y2="'+(fy-R)+'"/><circle class="a" cx="'+cx+'" cy="'+fy+'" r="'+R+'"/><circle class="f" cx="'+cx+'" cy="'+fy+'" r="2.5"/>';});
+  if(n>1){var bl=Math.min(strand[0],moving.length?moving[0]-R:strand[0])-6,br=Math.max(strand[n-1],moving.length?moving[moving.length-1]+R:strand[n-1])+6;
+    moving.forEach(function(cx){b+='<circle class="a" cx="'+cx+'" cy="'+my+'" r="'+R+'"/><circle class="f" cx="'+cx+'" cy="'+my+'" r="2.5"/><line class="s" x1="'+cx+'" y1="'+my+'" x2="'+cx+'" y2="'+blockY+'"/>';});
+    b+='<line class="s" x1="'+bl+'" y1="'+blockY+'" x2="'+br+'" y2="'+blockY+'" stroke-width="5"/><line class="s" x1="'+loadX+'" y1="'+blockY+'" x2="'+loadX+'" y2="'+loadTop+'"/>';}
+  var rope="";
+  for(k=1;k<=n;k++){var x=strand[k-1],top,bot;
+    if(k===1){if(odd){top=fy;bot=n===1?loadTop:blockY;}else{top=beamY;bot=my;}}else{top=fy;bot=my;}
+    rope+='<line class="s" x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+bot+'" stroke-width="2.5"/>';}
+  for(k=1;k<=n;k++){var xl=strand[k-1],xr=strand[k];
+    if((n-k)%2===0)rope+='<path class="s" stroke-width="2.5" d="M'+xl+','+fy+' A'+R+','+R+' 0 0 1 '+xr+','+fy+'"/>';
+    else rope+='<path class="s" stroke-width="2.5" d="M'+xl+','+my+' A'+R+','+R+' 0 0 0 '+xr+','+my+'"/>';}
+  b+=rope+'<line class="s" x1="'+right+'" y1="'+fy+'" x2="'+right+'" y2="'+(my+20)+'" stroke-width="2.5"/>'+arrow(right,my+10,my+46)+tx(right+10,my+42,"pull");
+  b+='<rect class="f" x="'+(loadX-17)+'" y="'+loadTop+'" width="34" height="26"/>'+tx(loadX,loadTop+44,load,"middle");
+  return svg(Math.max(200,Math.round(rx+60)),loadTop+52,"A pulley system hung from a beam. One rope runs over "+fixed.length+" fixed pulley"+(fixed.length===1?"":"s")+(moving.length?" and under "+moving.length+" pulley"+(moving.length===1?"":"s")+" on the load block":"")+". "+n+" rope segment"+(n===1?"":"s")+" hold up the load of "+load+", and the free end is pulled downward.",b);},
 ramp:function(L,h){return svg(360,150,"A ramp "+L+" feet long rising to a height of "+h+" feet, with a crate on it.",
   '<polygon class="s" points="30,124 310,124 310,44"/><rect class="f" x="146" y="60" width="30" height="22" transform="rotate(-16 161 82)"/>'+tx(150,116,"ramp length "+L+" ft","middle")+tx(318,90,h+" ft"));},
 hydraulic:function(a1,a2){return svg(360,150,"A hydraulic system: a small piston of "+a1+" square inches connected by fluid to a large piston of "+a2+" square inches.",
@@ -288,7 +308,7 @@ function(){var tA,tB,r,up,t=0;do{tA=pick([10,12,15,20,24,30]);r=pick([2,3,4]);up
   var rA=ri(2,12)*r*5,rB=rA*tA/tB;
   return G(N(5,"Gear A has "+tA+" teeth and drives gear B, which has "+tB+" teeth. If gear A turns at "+rA+" rpm, how fast does gear B turn?",rB,[rA*tB/tA,rA,rA+tB,Math.abs(rA-tB)],"Speed changes opposite to size. "+rA+" x ("+tA+" / "+tB+") = "+rB+" rpm. The "+(tB>tA?"larger gear turns slower":"smaller gear turns faster")+".",unit("rpm","rpm")),DRAW.gears([["A",tA],["B",tB]]));},
 function(){var n=ri(3,5),names=["A","B","C","D","E"].slice(0,n),cw=Math.random()<0.5,same=n%2===1,first=cw?"clockwise":"counterclockwise",other=cw?"counterclockwise":"clockwise";
-  return G(T(5,"Gears "+names.join(", ").replace(/, ([A-E])$/,", and $1")+" are meshed in a row. If gear A turns "+first+", which way does gear "+names[n-1]+" turn?",same?first:other,[same?other:first,"it does not turn","it rocks back and forth"],"Each gear turns opposite to the one before it. Counting along the row, gear "+names[n-1]+" is gear number "+n+", so it turns "+(same?"the same way as":"opposite to")+" gear A."),DRAW.gears(names.map(function(x){return [x,16];})));},
+  return G(T(5,"Gears "+names.join(", ").replace(/, ([A-E])$/,", and $1")+" are meshed in a row. If gear A turns "+first+", which way does gear "+names[n-1]+" turn?",same?first:other,[same?other:first,"it does not turn","it rocks back and forth"],"Each ordinary gear turns opposite to the one it meshes with. Counting along the row, gear "+names[n-1]+" is gear number "+n+", so it turns "+(same?"the same way as":"opposite to")+" gear A."),DRAW.gears(names.map(function(x){return [x,16];})));},
 function(){var A=ri(2,10),P=ri(2,12)*5,F=P*A;
   return N(6,"A force of "+F+" pounds presses evenly on an area of "+A+" square inches. What is the pressure?",P,[F*A,F-A,F+A,P*2],"Pressure = force / area = "+F+" / "+A+" = "+P+" pounds per square inch.",unit("psi","psi"));},
 function(){var a1=ri(1,4),r=ri(2,6),a2=a1*r,f1=ri(1,10)*10,v=f1*r;
